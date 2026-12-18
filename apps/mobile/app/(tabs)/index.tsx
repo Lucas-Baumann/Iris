@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
+  Linking,
   Modal,
   Platform,
   Pressable,
@@ -22,17 +24,23 @@ import {
 } from '@iris/shared';
 import {
   AlertTriangle,
+  Bell,
   Calendar,
   Check,
   ChevronLeft,
   ChevronRight,
   Clock,
+  ExternalLink,
   FastForward,
+  LayoutTemplate,
+  Pencil,
   Plus,
+  Trash2,
   X,
 } from 'lucide-react-native';
 import {
   api,
+  type ApiCategory,
   type ProjectedRoutineBlock,
   type TimelineItem,
   type TimelineResponse,
@@ -63,6 +71,51 @@ const WEEKDAY_CHIPS = [
   { day: 5, label: 'S' },
   { day: 6, label: 'S' },
 ];
+
+const REMINDER_OPTIONS: Array<{ value: number | null; label: string }> = [
+  { value: null, label: 'Sem alerta' },
+  { value: 0, label: 'Na hora' },
+  { value: 5, label: '5 min' },
+  { value: 15, label: '15 min' },
+  { value: 30, label: '30 min' },
+  { value: 60, label: '1 hora' },
+  { value: 1440, label: '1 dia' },
+];
+
+const DAY_TEMPLATES = [
+  {
+    id: 'workday',
+    name: 'Dia de Trabalho',
+    subtitle: 'Foco manhã, almoço, expediente e treino',
+    blocks: [
+      { title: 'Foco Profundo', start: '09:00', end: '12:00', categoryName: 'Foco' },
+      { title: 'Almoço', start: '12:00', end: '13:00', categoryName: 'Alimentação' },
+      { title: 'Trabalho / Reuniões', start: '13:30', end: '17:30', categoryName: 'Trabalho' },
+      { title: 'Treino', start: '18:30', end: '19:30', categoryName: 'Treino' },
+    ],
+  },
+  {
+    id: 'homeoffice',
+    name: 'Home Office',
+    subtitle: 'Manhã produtiva, projetos e organização da casa',
+    blocks: [
+      { title: 'Bloco Principal', start: '08:30', end: '11:30', categoryName: 'Foco' },
+      { title: 'Almoço & Pausa', start: '12:00', end: '13:00', categoryName: 'Alimentação' },
+      { title: 'Tarefas & Entregas', start: '13:30', end: '17:00', categoryName: 'Trabalho' },
+      { title: 'Organizar Casa', start: '17:30', end: '18:15', categoryName: 'Casa' },
+    ],
+  },
+  {
+    id: 'weekend',
+    name: 'Fim de Semana',
+    subtitle: 'Casa, compras, família e lazer leve',
+    blocks: [
+      { title: 'Casa & Compras', start: '09:30', end: '11:00', categoryName: 'Compras' },
+      { title: 'Almoço em Família', start: '12:30', end: '14:00', categoryName: 'Família' },
+      { title: 'Lazer & Descanso', start: '16:00', end: '18:00', categoryName: 'Lazer' },
+    ],
+  },
+] as const;
 
 type PickerTarget =
   | null
@@ -120,6 +173,15 @@ function formatReadableDate(localDate: string): string {
   });
 }
 
+function formatDurationLabel(totalMinutes: number): string {
+  if (totalMinutes <= 0) return '0 min';
+  const h = Math.floor(totalMinutes / 60);
+  const m = totalMinutes % 60;
+  if (h === 0) return `${m} min`;
+  if (m === 0) return `${h}h`;
+  return `${h}h${pad2(m)}`;
+}
+
 type TimelineSlot =
   | { type: 'item'; sortKey: string; item: TimelineItem }
   | { type: 'routine'; sortKey: string; block: ProjectedRoutineBlock };
@@ -132,14 +194,22 @@ export default function TodayScreen() {
   const [selectedDate, setSelectedDate] = useState(todayStr);
   const [scope, setScope] = useState<'ALL' | 'PERSONAL' | 'SHARED'>('ALL');
   const [data, setData] = useState<TimelineResponse | null>(null);
+  const [categories, setCategories] = useState<ApiCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Quick-add modal state
+  // Templates modal
+  const [templateModalOpen, setTemplateModalOpen] = useState(false);
+  const [applyingTemplate, setApplyingTemplate] = useState(false);
+
+  // Create / Edit modal state
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [createType, setCreateType] = useState<'BLOCK' | 'ROUTINE'>('BLOCK');
   const [createScope, setCreateScope] = useState<ItemScope>('PERSONAL');
+  const [categoryId, setCategoryId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
+  const [reminderMinutesBefore, setReminderMinutesBefore] = useState<number | null>(15);
 
   // Block / Event fields
   const [blockDate, setBlockDate] = useState(todayStr);
@@ -160,6 +230,15 @@ export default function TodayScreen() {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  const loadCategories = useCallback(async () => {
+    try {
+      const res = await api.listCategories();
+      setCategories(res.categories);
+    } catch {
+      // ignora erro temporário
+    }
+  }, []);
+
   const loadTimeline = useCallback(
     async (isRefresh = false) => {
       if (isRefresh) setRefreshing(true);
@@ -168,7 +247,7 @@ export default function TodayScreen() {
         const res = await api.getTimeline(selectedDate, selectedDate, scope);
         setData(res);
         if (selectedDate === todayStr) {
-          void syncLocalReminders(res.items);
+          void syncLocalReminders(res.items, res.routines);
         }
       } catch {
         // mantém estado anterior em caso de erro de rede
@@ -179,6 +258,10 @@ export default function TodayScreen() {
     },
     [selectedDate, scope, todayStr],
   );
+
+  useEffect(() => {
+    void loadCategories();
+  }, [loadCategories]);
 
   useEffect(() => {
     void loadTimeline();
@@ -220,10 +303,109 @@ export default function TodayScreen() {
     return map;
   }, [data]);
 
+  // Day Progress Metrics
+  const progress = useMemo(() => {
+    const routines = data?.routines ?? [];
+    const timedItems = (data?.items ?? []).filter((i) => !i.allDay);
+    const totalTasks = routines.length + timedItems.length;
+    const completedTasks =
+      routines.filter((r) => r.status === 'DONE' || r.status === 'SKIPPED').length +
+      timedItems.filter((i) => i.status === 'COMPLETED').length;
+
+    let plannedMinutes = 0;
+    for (const item of timedItems) {
+      const diff = (new Date(item.endAt).getTime() - new Date(item.startAt).getTime()) / 60_000;
+      if (diff > 0) plannedMinutes += Math.round(diff);
+    }
+    for (const proj of data?.projectedRoutineBlocks ?? []) {
+      plannedMinutes += proj.durationMinutes;
+    }
+
+    const percent = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+    return {
+      routinesDone: routines.filter((r) => r.status === 'DONE').length,
+      routinesTotal: routines.length,
+      totalTasks,
+      completedTasks,
+      plannedMinutes,
+      percent,
+    };
+  }, [data]);
+
   function openCreateModal() {
+    setEditingId(null);
+    setCreateType('BLOCK');
+    setCreateScope('PERSONAL');
+    setCategoryId(null);
+    setTitle('');
     setBlockDate(selectedDate);
+    setStartHHmm('09:00');
+    setEndHHmm('10:00');
+    setPeriod('MORNING');
+    setRoutineTime(null);
+    setRoutineRecurrence('DAILY');
+    setRoutineDaysOfWeek([1, 3, 5]);
+    setRoutineUntil(null);
+    setReminderMinutesBefore(15);
     setFormError(null);
     setModalOpen(true);
+  }
+
+  function openEditBlockModal(item: TimelineItem) {
+    if (item.source === 'HESTIA') return;
+    setEditingId(item.calendarItemId);
+    setCreateType('BLOCK');
+    setCreateScope(item.scope);
+    setCategoryId(item.category?.id ?? null);
+    setTitle(item.title);
+    setBlockDate(item.occurrenceDate);
+    setStartHHmm(formatTime(item.startAt));
+    setEndHHmm(formatTime(item.endAt));
+    setReminderMinutesBefore(item.reminderMinutesBefore ?? null);
+    setFormError(null);
+    setModalOpen(true);
+  }
+
+  function openEditRoutineModal(routine: TimelineRoutine) {
+    setEditingId(routine.routineId);
+    setCreateType('ROUTINE');
+    setCreateScope(routine.scope);
+    setCategoryId(routine.category?.id ?? null);
+    setTitle(routine.title);
+    setPeriod(routine.period);
+    setRoutineTime(routine.scheduledTime);
+    setRoutineRecurrence(
+      routine.recurrenceType === 'WEEKDAYS' || routine.recurrenceType === 'WEEKLY'
+        ? routine.recurrenceType
+        : 'DAILY',
+    );
+    setRoutineDaysOfWeek(
+      routine.recurrenceDaysOfWeek && routine.recurrenceDaysOfWeek.length > 0
+        ? routine.recurrenceDaysOfWeek
+        : [1, 3, 5],
+    );
+    setRoutineUntil(routine.recurrenceUntil ? routine.recurrenceUntil.slice(0, 10) : null);
+    setReminderMinutesBefore(routine.reminderMinutesBefore ?? null);
+    setFormError(null);
+    setModalOpen(true);
+  }
+
+  function openHestiaApp(item: TimelineItem) {
+    Alert.alert(
+      item.title,
+      'Esta conta vem automaticamente do Héstia. Deseja abrir o Héstia para gerenciar o pagamento?',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Abrir Héstia',
+          onPress: () => {
+            void Linking.openURL('hestia://').catch(() => {
+              Alert.alert('Héstia', 'Não foi possível abrir o app Héstia neste aparelho.');
+            });
+          },
+        },
+      ],
+    );
   }
 
   function toggleWeekday(day: number) {
@@ -268,7 +450,10 @@ export default function TodayScreen() {
   }
 
   async function toggleCalendarItem(item: TimelineItem) {
-    if (item.source === 'HESTIA') return;
+    if (item.source === 'HESTIA') {
+      openHestiaApp(item);
+      return;
+    }
     const nextStatus = item.status === 'COMPLETED' ? 'PENDING' : 'COMPLETED';
     await api.upsertCalendarItemOverride(item.calendarItemId, {
       occurrenceDate: item.occurrenceDate,
@@ -288,13 +473,17 @@ export default function TodayScreen() {
     await loadTimeline(true);
   }
 
-  async function handleQuickCreate() {
+  async function handleSave() {
     setFormError(null);
     if (!title.trim()) {
       setFormError('Informe um título.');
       return;
     }
-    if (createType === 'ROUTINE' && routineRecurrence === 'WEEKLY' && routineDaysOfWeek.length === 0) {
+    if (
+      createType === 'ROUTINE' &&
+      routineRecurrence === 'WEEKLY' &&
+      routineDaysOfWeek.length === 0
+    ) {
       setFormError('Selecione pelo menos 1 dia da semana.');
       return;
     }
@@ -304,32 +493,59 @@ export default function TodayScreen() {
       if (createType === 'BLOCK') {
         const startAt = new Date(`${blockDate}T${startHHmm}:00`).toISOString();
         const endAt = new Date(`${blockDate}T${endHHmm}:00`).toISOString();
-        await api.createCalendarItem({
-          scope: createScope,
-          kind: 'TIME_BLOCK',
-          title: title.trim(),
-          startAt,
-          endAt,
-          reminderMinutesBefore: 15,
-        });
+
+        if (editingId) {
+          await api.updateCalendarItem(editingId, {
+            categoryId,
+            title: title.trim(),
+            startAt,
+            endAt,
+            reminderMinutesBefore,
+          });
+        } else {
+          await api.createCalendarItem({
+            scope: createScope,
+            categoryId,
+            kind: 'TIME_BLOCK',
+            title: title.trim(),
+            startAt,
+            endAt,
+            reminderMinutesBefore,
+          });
+        }
       } else {
-        await api.createRoutine({
-          scope: createScope,
-          title: title.trim(),
-          period,
-          scheduledTime: routineTime,
-          durationMinutes: routineTime ? 30 : null,
-          recurrenceType: routineRecurrence,
-          recurrenceDaysOfWeek: routineRecurrence === 'WEEKLY' ? routineDaysOfWeek : [],
-          recurrenceUntil: routineUntil
-            ? new Date(`${routineUntil}T23:59:59`).toISOString()
-            : null,
-        });
+        const untilIso = routineUntil
+          ? new Date(`${routineUntil}T23:59:59`).toISOString()
+          : null;
+
+        if (editingId) {
+          await api.updateRoutine(editingId, {
+            categoryId,
+            title: title.trim(),
+            period,
+            scheduledTime: routineTime,
+            durationMinutes: routineTime ? 30 : null,
+            recurrenceType: routineRecurrence,
+            recurrenceDaysOfWeek: routineRecurrence === 'WEEKLY' ? routineDaysOfWeek : [],
+            recurrenceUntil: untilIso,
+            reminderMinutesBefore: routineTime ? reminderMinutesBefore : null,
+          });
+        } else {
+          await api.createRoutine({
+            scope: createScope,
+            categoryId,
+            title: title.trim(),
+            period,
+            scheduledTime: routineTime,
+            durationMinutes: routineTime ? 30 : null,
+            recurrenceType: routineRecurrence,
+            recurrenceDaysOfWeek: routineRecurrence === 'WEEKLY' ? routineDaysOfWeek : [],
+            recurrenceUntil: untilIso,
+            reminderMinutesBefore: routineTime ? reminderMinutesBefore : null,
+          });
+        }
       }
 
-      setTitle('');
-      setRoutineTime(null);
-      setRoutineUntil(null);
       setModalOpen(false);
       await loadTimeline(true);
     } catch (err) {
@@ -338,6 +554,68 @@ export default function TodayScreen() {
       setSaving(false);
     }
   }
+
+  function handleDelete() {
+    if (!editingId) return;
+    Alert.alert(
+      'Excluir item',
+      `Tem certeza que deseja excluir "${title}"?`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Excluir',
+          style: 'destructive',
+          onPress: async () => {
+            setSaving(true);
+            try {
+              if (createType === 'BLOCK') {
+                await api.deleteCalendarItem(editingId);
+              } else {
+                await api.deleteRoutine(editingId);
+              }
+              setModalOpen(false);
+              await loadTimeline(true);
+            } catch (err) {
+              setFormError(err instanceof Error ? err.message : 'Erro ao excluir');
+            } finally {
+              setSaving(false);
+            }
+          },
+        },
+      ],
+    );
+  }
+
+  async function applyDayTemplate(template: (typeof DAY_TEMPLATES)[number]) {
+    setApplyingTemplate(true);
+    try {
+      for (const blk of template.blocks) {
+        const matchedCat = categories.find(
+          (c) => c.name.toLowerCase() === blk.categoryName.toLowerCase(),
+        );
+        await api.createCalendarItem({
+          scope: 'PERSONAL',
+          categoryId: matchedCat?.id ?? null,
+          kind: 'TIME_BLOCK',
+          title: blk.title,
+          startAt: new Date(`${selectedDate}T${blk.start}:00`).toISOString(),
+          endAt: new Date(`${selectedDate}T${blk.end}:00`).toISOString(),
+          reminderMinutesBefore: 15,
+        });
+      }
+      setTemplateModalOpen(false);
+      await loadTimeline(true);
+    } catch {
+      Alert.alert('Erro', 'Não foi possível aplicar o modelo agora.');
+    } finally {
+      setApplyingTemplate(false);
+    }
+  }
+
+  const selectableCategories = useMemo(
+    () => categories.filter((c) => c.scope === createScope || c.scope === 'PERSONAL'),
+    [categories, createScope],
+  );
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -350,6 +628,9 @@ export default function TodayScreen() {
           <Text style={styles.dateSubtitle}>{formatReadableDate(selectedDate)}</Text>
         </View>
         <View style={styles.dateNav}>
+          <Pressable style={styles.iconBtn} onPress={() => setTemplateModalOpen(true)}>
+            <LayoutTemplate size={17} color={colors.primary} strokeWidth={2} />
+          </Pressable>
           <Pressable
             style={styles.iconBtn}
             onPress={() => setSelectedDate((d) => addDaysLocalDate(d, -1))}
@@ -409,6 +690,37 @@ export default function TodayScreen() {
             />
           }
         >
+          {/* Barra de Progresso do Dia */}
+          <View style={styles.progressCard}>
+            <View style={styles.progressHeader}>
+              <Text style={styles.progressLabel}>Progresso do dia</Text>
+              <Text
+                style={[
+                  styles.progressPercent,
+                  progress.percent === 100 && { color: colors.success },
+                ]}
+              >
+                {progress.percent}%
+              </Text>
+            </View>
+            <View style={styles.progressTrack}>
+              <View
+                style={[
+                  styles.progressFill,
+                  {
+                    width: `${progress.percent}%`,
+                    backgroundColor:
+                      progress.percent === 100 ? colors.success : colors.primary,
+                  },
+                ]}
+              />
+            </View>
+            <Text style={styles.progressMeta}>
+              {progress.routinesDone}/{progress.routinesTotal} rotinas ·{' '}
+              {formatDurationLabel(progress.plannedMinutes)} planejadas
+            </Text>
+          </View>
+
           {/* Dia todo + Contas do Héstia */}
           {allDayItems.length > 0 && (
             <View style={styles.section}>
@@ -445,6 +757,9 @@ export default function TodayScreen() {
                         )}
                       </View>
                     </View>
+                    {isHestia && (
+                      <ExternalLink size={16} color="#F87171" strokeWidth={2} />
+                    )}
                   </Pressable>
                 );
               })}
@@ -458,7 +773,7 @@ export default function TodayScreen() {
               <View style={styles.emptyBox}>
                 <Clock size={20} color={colors.textSecondary} strokeWidth={2} />
                 <Text style={styles.emptyText}>
-                  Nenhum bloco agendado. Toque em + para montar seu dia.
+                  Nenhum bloco agendado. Toque em + ou use um Modelo de Dia no topo.
                 </Text>
               </View>
             ) : (
@@ -474,6 +789,7 @@ export default function TodayScreen() {
                         item.hasConflict && styles.conflictBorder,
                       ]}
                       onPress={() => toggleCalendarItem(item)}
+                      onLongPress={() => openEditBlockModal(item)}
                     >
                       <View style={styles.timeCol}>
                         <Text style={styles.timeStart}>{formatTime(item.startAt)}</Text>
@@ -489,6 +805,7 @@ export default function TodayScreen() {
                         </Text>
                         <View style={styles.metaRow}>
                           <Text style={styles.cardMeta}>
+                            {item.category ? `${item.category.name} · ` : ''}
                             {item.scope === 'SHARED' ? 'Casa' : 'Pessoal'}
                           </Text>
                           {item.hasConflict && (
@@ -499,6 +816,13 @@ export default function TodayScreen() {
                           )}
                         </View>
                       </View>
+                      <Pressable
+                        style={styles.editMiniBtn}
+                        onPress={() => openEditBlockModal(item)}
+                        hitSlop={8}
+                      >
+                        <Pencil size={14} color={colors.textSecondary} strokeWidth={2} />
+                      </Pressable>
                       <View style={[styles.checkCircle, done && styles.checkCircleDone]}>
                         {done && <Check size={14} color="#FFFFFF" strokeWidth={2.5} />}
                       </View>
@@ -563,7 +887,10 @@ export default function TodayScreen() {
                       const isDone = routine.status === 'DONE';
                       const isSkipped = routine.status === 'SKIPPED';
                       return (
-                        <View key={`${routine.routineId}-${routine.localDate}`} style={styles.card}>
+                        <View
+                          key={`${routine.routineId}-${routine.localDate}`}
+                          style={styles.card}
+                        >
                           <IconBadge
                             icon={routine.category?.icon || 'flame'}
                             color={
@@ -575,16 +902,20 @@ export default function TodayScreen() {
                             }
                             size="sm"
                           />
-                          <View style={styles.cardBody}>
+                          <Pressable
+                            style={styles.cardBody}
+                            onPress={() => openEditRoutineModal(routine)}
+                          >
                             <Text style={[styles.cardTitle, isDone && styles.completedText]}>
                               {routine.title}
                             </Text>
                             <Text style={styles.cardMeta}>
                               {routine.scheduledTime ? `${routine.scheduledTime} · ` : ''}
+                              {routine.category ? `${routine.category.name} · ` : ''}
                               {routine.scope === 'SHARED' ? 'Casa' : 'Pessoal'}
-                              {isSkipped ? ' · Pulada (streak preservado)' : ''}
+                              {isSkipped ? ' · Pulada' : ''}
                             </Text>
-                          </View>
+                          </Pressable>
                           <View style={styles.routineActions}>
                             <Pressable
                               style={[
@@ -643,7 +974,48 @@ export default function TodayScreen() {
         <Plus size={24} color="#FFFFFF" strokeWidth={2.5} />
       </Pressable>
 
-      {/* Quick Create Modal */}
+      {/* Templates Modal */}
+      <Modal visible={templateModalOpen} transparent animationType="slide">
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Modelos de Dia</Text>
+              <Pressable onPress={() => setTemplateModalOpen(false)}>
+                <X size={20} color={colors.textSecondary} strokeWidth={2} />
+              </Pressable>
+            </View>
+            <Text style={styles.templateHint}>
+              Aplique blocos prontos em {formatDateBr(selectedDate)} com 1 toque:
+            </Text>
+            {DAY_TEMPLATES.map((tpl) => (
+              <Pressable
+                key={tpl.id}
+                style={styles.templateCard}
+                onPress={() => applyDayTemplate(tpl)}
+                disabled={applyingTemplate}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.cardTitle}>{tpl.name}</Text>
+                  <Text style={styles.cardMeta}>{tpl.subtitle}</Text>
+                  <Text style={styles.templateCount}>
+                    {tpl.blocks.length} blocos ({tpl.blocks[0]?.start} –{' '}
+                    {tpl.blocks[tpl.blocks.length - 1]?.end})
+                  </Text>
+                </View>
+                {applyingTemplate ? (
+                  <ActivityIndicator color={colors.primary} />
+                ) : (
+                  <View style={styles.applyBadge}>
+                    <Text style={styles.applyBadgeText}>Aplicar</Text>
+                  </View>
+                )}
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      </Modal>
+
+      {/* Create / Edit Modal */}
       <Modal visible={modalOpen} transparent animationType="slide">
         <KeyboardAvoidingView
           style={styles.modalBackdrop}
@@ -651,7 +1023,13 @@ export default function TodayScreen() {
         >
           <View style={styles.modalSheet}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Novo item</Text>
+              <Text style={styles.modalTitle}>
+                {editingId
+                  ? createType === 'BLOCK'
+                    ? 'Editar Bloco / Evento'
+                    : 'Editar Rotina'
+                  : 'Novo item'}
+              </Text>
               <Pressable onPress={() => setModalOpen(false)}>
                 <X size={20} color={colors.textSecondary} strokeWidth={2} />
               </Pressable>
@@ -661,31 +1039,36 @@ export default function TodayScreen() {
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
             >
-              <View style={styles.segmentRow}>
-                <Pressable
-                  style={[styles.segmentBtn, createType === 'BLOCK' && styles.segmentActive]}
-                  onPress={() => setCreateType('BLOCK')}
-                >
-                  <Text
-                    style={[styles.segmentText, createType === 'BLOCK' && styles.segmentTextActive]}
+              {!editingId && (
+                <View style={styles.segmentRow}>
+                  <Pressable
+                    style={[styles.segmentBtn, createType === 'BLOCK' && styles.segmentActive]}
+                    onPress={() => setCreateType('BLOCK')}
                   >
-                    Bloco / Evento
-                  </Text>
-                </Pressable>
-                <Pressable
-                  style={[styles.segmentBtn, createType === 'ROUTINE' && styles.segmentActive]}
-                  onPress={() => setCreateType('ROUTINE')}
-                >
-                  <Text
-                    style={[
-                      styles.segmentText,
-                      createType === 'ROUTINE' && styles.segmentTextActive,
-                    ]}
+                    <Text
+                      style={[
+                        styles.segmentText,
+                        createType === 'BLOCK' && styles.segmentTextActive,
+                      ]}
+                    >
+                      Bloco / Evento
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    style={[styles.segmentBtn, createType === 'ROUTINE' && styles.segmentActive]}
+                    onPress={() => setCreateType('ROUTINE')}
                   >
-                    Rotina
-                  </Text>
-                </Pressable>
-              </View>
+                    <Text
+                      style={[
+                        styles.segmentText,
+                        createType === 'ROUTINE' && styles.segmentTextActive,
+                      ]}
+                    >
+                      Rotina
+                    </Text>
+                  </Pressable>
+                </View>
+              )}
 
               <Text style={styles.inputLabel}>Título</Text>
               <TextInput
@@ -699,6 +1082,51 @@ export default function TodayScreen() {
                 value={title}
                 onChangeText={setTitle}
               />
+
+              {/* Categorias */}
+              <Text style={styles.inputLabel}>Categoria</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.catScroll}
+              >
+                <Pressable
+                  style={[styles.catChip, categoryId === null && styles.catChipActive]}
+                  onPress={() => setCategoryId(null)}
+                >
+                  <Text
+                    style={[styles.catChipText, categoryId === null && styles.catChipTextActive]}
+                  >
+                    Nenhuma
+                  </Text>
+                </Pressable>
+                {selectableCategories.map((cat) => {
+                  const selected = categoryId === cat.id;
+                  return (
+                    <Pressable
+                      key={cat.id}
+                      style={[
+                        styles.catChip,
+                        selected && {
+                          backgroundColor: hexToRgba(cat.color, 0.2),
+                          borderColor: cat.color,
+                        },
+                      ]}
+                      onPress={() => setCategoryId(cat.id)}
+                    >
+                      <View style={[styles.catDot, { backgroundColor: cat.color }]} />
+                      <Text
+                        style={[
+                          styles.catChipText,
+                          selected && { color: colors.textPrimary, fontWeight: '700' },
+                        ]}
+                      >
+                        {cat.name}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
 
               {createType === 'BLOCK' ? (
                 <>
@@ -858,49 +1286,98 @@ export default function TodayScreen() {
                 </>
               )}
 
-              <Text style={styles.inputLabel}>Visibilidade</Text>
-              <View style={styles.segmentRow}>
-                <Pressable
-                  style={[styles.segmentBtn, createScope === 'PERSONAL' && styles.segmentActive]}
-                  onPress={() => setCreateScope('PERSONAL')}
-                >
-                  <Text
-                    style={[
-                      styles.segmentText,
-                      createScope === 'PERSONAL' && styles.segmentTextActive,
-                    ]}
-                  >
-                    Pessoal
-                  </Text>
-                </Pressable>
-                <Pressable
-                  style={[styles.segmentBtn, createScope === 'SHARED' && styles.segmentActive]}
-                  onPress={() => setCreateScope('SHARED')}
-                >
-                  <Text
-                    style={[
-                      styles.segmentText,
-                      createScope === 'SHARED' && styles.segmentTextActive,
-                    ]}
-                  >
-                    Casa (Compartilhado)
-                  </Text>
-                </Pressable>
-              </View>
+              {/* Lembrete configurável (para blocos e rotinas com horário) */}
+              {(createType === 'BLOCK' || routineTime) && (
+                <>
+                  <View style={styles.reminderTitleRow}>
+                    <Bell size={13} color={colors.textSecondary} strokeWidth={2} />
+                    <Text style={styles.inputLabelInline}>Notificação / Lembrete</Text>
+                  </View>
+                  <View style={styles.chipRow}>
+                    {REMINDER_OPTIONS.map((opt) => {
+                      const selected = reminderMinutesBefore === opt.value;
+                      return (
+                        <Pressable
+                          key={String(opt.value)}
+                          style={[styles.chip, selected && styles.chipActive]}
+                          onPress={() => setReminderMinutesBefore(opt.value)}
+                        >
+                          <Text style={[styles.chipText, selected && styles.chipTextActive]}>
+                            {opt.label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </>
+              )}
+
+              {!editingId && (
+                <>
+                  <Text style={styles.inputLabel}>Visibilidade</Text>
+                  <View style={styles.segmentRow}>
+                    <Pressable
+                      style={[
+                        styles.segmentBtn,
+                        createScope === 'PERSONAL' && styles.segmentActive,
+                      ]}
+                      onPress={() => setCreateScope('PERSONAL')}
+                    >
+                      <Text
+                        style={[
+                          styles.segmentText,
+                          createScope === 'PERSONAL' && styles.segmentTextActive,
+                        ]}
+                      >
+                        Pessoal
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      style={[
+                        styles.segmentBtn,
+                        createScope === 'SHARED' && styles.segmentActive,
+                      ]}
+                      onPress={() => setCreateScope('SHARED')}
+                    >
+                      <Text
+                        style={[
+                          styles.segmentText,
+                          createScope === 'SHARED' && styles.segmentTextActive,
+                        ]}
+                      >
+                        Casa (Compartilhado)
+                      </Text>
+                    </Pressable>
+                  </View>
+                </>
+              )}
 
               {formError && <Text style={styles.errorText}>{formError}</Text>}
 
-              <Pressable
-                style={[styles.saveBtn, saving && { opacity: 0.6 }]}
-                onPress={handleQuickCreate}
-                disabled={saving}
-              >
-                {saving ? (
-                  <ActivityIndicator color="#FFFFFF" />
-                ) : (
-                  <Text style={styles.saveBtnText}>Salvar</Text>
+              <View style={styles.modalFooterRow}>
+                {editingId && (
+                  <Pressable
+                    style={styles.deleteBtn}
+                    onPress={handleDelete}
+                    disabled={saving}
+                  >
+                    <Trash2 size={18} color={colors.danger} strokeWidth={2} />
+                  </Pressable>
                 )}
-              </Pressable>
+                <Pressable
+                  style={[styles.saveBtn, { flex: 1 }, saving && { opacity: 0.6 }]}
+                  onPress={handleSave}
+                  disabled={saving}
+                >
+                  {saving ? (
+                    <ActivityIndicator color="#FFFFFF" />
+                  ) : (
+                    <Text style={styles.saveBtnText}>
+                      {editingId ? 'Salvar alterações' : 'Salvar'}
+                    </Text>
+                  )}
+                </Pressable>
+              </View>
             </ScrollView>
           </View>
         </KeyboardAvoidingView>
@@ -978,6 +1455,43 @@ const styles = StyleSheet.create({
   scopeText: { fontSize: 13, fontWeight: '600', color: colors.textSecondary },
   scopeTextActive: { color: colors.primary },
   scrollContent: { paddingHorizontal: 20, paddingBottom: 100 },
+  progressCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 14,
+    marginBottom: 18,
+  },
+  progressHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  progressLabel: { fontSize: 13, fontWeight: '600', color: colors.textPrimary },
+  progressPercent: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.primary,
+    fontVariant: ['tabular-nums'],
+  },
+  progressTrack: {
+    height: 6,
+    borderRadius: radii.full,
+    backgroundColor: colors.elevated,
+    overflow: 'hidden',
+    marginBottom: 8,
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: radii.full,
+  },
+  progressMeta: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    fontVariant: ['tabular-nums'],
+  },
   section: { marginBottom: 22 },
   sectionTitle: {
     fontSize: 11,
@@ -1000,12 +1514,12 @@ const styles = StyleSheet.create({
   timelineCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 10,
     backgroundColor: colors.surface,
     borderRadius: radii.lg,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 14,
+    padding: 13,
     marginBottom: 10,
   },
   projectedCard: {
@@ -1033,7 +1547,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
   },
-  timeCol: { width: 46, alignItems: 'flex-end' },
+  timeCol: { width: 44, alignItems: 'flex-end' },
   timeStart: {
     fontSize: 13,
     fontWeight: '700',
@@ -1045,6 +1559,9 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontVariant: ['tabular-nums'],
     marginTop: 2,
+  },
+  editMiniBtn: {
+    padding: 4,
   },
   card: {
     flexDirection: 'row',
@@ -1145,6 +1662,38 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   modalTitle: { fontSize: 18, fontWeight: '700', color: colors.textPrimary },
+  templateHint: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    marginBottom: 14,
+  },
+  templateCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: colors.elevated,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 14,
+    marginBottom: 10,
+  },
+  templateCount: {
+    fontSize: 11,
+    color: colors.primary,
+    marginTop: 4,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
+  applyBadge: {
+    backgroundColor: hexToRgba(colors.primary, 0.18),
+    borderWidth: 1,
+    borderColor: hexToRgba(colors.primary, 0.4),
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: radii.full,
+  },
+  applyBadgeText: { color: colors.primary, fontSize: 12, fontWeight: '700' },
   segmentRow: {
     flexDirection: 'row',
     backgroundColor: colors.elevated,
@@ -1168,6 +1717,18 @@ const styles = StyleSheet.create({
     marginBottom: 6,
     marginTop: 4,
   },
+  reminderTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 6,
+    marginTop: 4,
+  },
+  inputLabelInline: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.textSecondary,
+  },
   input: {
     backgroundColor: colors.elevated,
     borderWidth: 1,
@@ -1179,6 +1740,28 @@ const styles = StyleSheet.create({
     fontSize: 15,
     marginBottom: 12,
   },
+  catScroll: {
+    gap: 8,
+    paddingBottom: 12,
+  },
+  catChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: radii.full,
+    backgroundColor: colors.elevated,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  catChipActive: {
+    backgroundColor: hexToRgba(colors.primary, 0.16),
+    borderColor: colors.primary,
+  },
+  catDot: { width: 8, height: 8, borderRadius: 4 },
+  catChipText: { fontSize: 12, color: colors.textSecondary, fontWeight: '600' },
+  catChipTextActive: { color: colors.primary },
   pickerRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1254,12 +1837,27 @@ const styles = StyleSheet.create({
   weekdayText: { fontSize: 13, fontWeight: '700', color: colors.textSecondary },
   weekdayTextActive: { color: colors.primary },
   errorText: { color: colors.danger, fontSize: 13, marginBottom: 10 },
+  modalFooterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 6,
+  },
+  deleteBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: radii.md,
+    backgroundColor: hexToRgba(colors.danger, 0.14),
+    borderWidth: 1,
+    borderColor: hexToRgba(colors.danger, 0.35),
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   saveBtn: {
     backgroundColor: colors.primary,
     borderRadius: radii.md,
     paddingVertical: 14,
     alignItems: 'center',
-    marginTop: 6,
   },
   saveBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
 });

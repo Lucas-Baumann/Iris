@@ -82,6 +82,10 @@ export interface TimelineRoutine {
   scheduledTime: string | null;
   durationMinutes: number | null;
   completionMode: RoutineCompletionMode;
+  recurrenceType?: Exclude<RecurrenceType, 'NONE'>;
+  recurrenceDaysOfWeek?: number[];
+  recurrenceUntil?: string | null;
+  reminderMinutesBefore?: number | null;
   status: CheckinStatus | null;
   category: ApiCategory | null;
 }
@@ -245,6 +249,26 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
+  updateCalendarItem: (
+    calendarItemId: string,
+    payload: {
+      categoryId?: string | null;
+      title?: string;
+      startAt?: string;
+      endAt?: string;
+      reminderMinutesBefore?: number | null;
+    },
+  ) =>
+    request<{ item: unknown }>(`/iris/calendar-items/${calendarItemId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteCalendarItem: (calendarItemId: string) =>
+    request<void>(`/iris/calendar-items/${calendarItemId}`, {
+      method: 'DELETE',
+    }),
+
   upsertCalendarItemOverride: (
     calendarItemId: string,
     payload: {
@@ -275,6 +299,31 @@ export const api = {
     request<{ routine: unknown }>('/iris/routines', {
       method: 'POST',
       body: JSON.stringify(payload),
+    }),
+
+  updateRoutine: (
+    routineId: string,
+    payload: {
+      categoryId?: string | null;
+      title?: string;
+      period?: DayPeriod;
+      scheduledTime?: string | null;
+      durationMinutes?: number | null;
+      recurrenceType?: Exclude<RecurrenceType, 'NONE'>;
+      recurrenceDaysOfWeek?: number[];
+      recurrenceUntil?: string | null;
+      reminderMinutesBefore?: number | null;
+      active?: boolean;
+    },
+  ) =>
+    request<{ routine: unknown }>(`/iris/routines/${routineId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteRoutine: (routineId: string) =>
+    request<void>(`/iris/routines/${routineId}`, {
+      method: 'DELETE',
     }),
 
   checkinRoutine: (routineId: string, localDate: string, status: CheckinStatus | null) =>

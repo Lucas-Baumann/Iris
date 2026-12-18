@@ -64,4 +64,11 @@ export const DEFAULT_CATEGORY_PRESETS = [
   { name: 'Saúde', color: '#14B8A6', icon: 'heart-pulse' },
   { name: 'Estudos', color: '#6366F1', icon: 'book-open' },
   { name: 'Lazer', color: '#EC4899', icon: 'sparkles' },
+  { name: 'Família', color: '#F43F5E', icon: 'users' },
+  { name: 'Compras', color: '#FB923C', icon: 'shopping-bag' },
+  { name: 'Pets', color: '#A855F7', icon: 'paw-print' },
+  { name: 'Viagem', color: '#06B6D4', icon: 'plane' },
+  { name: 'Compromisso', color: '#3B82F6', icon: 'calendar-check' },
+  { name: 'Alimentação', color: '#84CC16', icon: 'utensils' },
+  { name: 'Descanso', color: '#64748B', icon: 'moon' },
 ] as const;

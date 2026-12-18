@@ -4,14 +4,21 @@ import {
   BookOpen,
   Briefcase,
   Calendar,
+  CalendarCheck,
   Clock,
   Dumbbell,
   Flame,
   HeartPulse,
   Home,
+  Moon,
+  PawPrint,
+  Plane,
   Receipt,
+  ShoppingBag,
   Sparkles,
   Target,
+  Users,
+  Utensils,
   type LucideIcon,
 } from 'lucide-react-native';
 import { colors, hexToRgba, radii } from '@/theme/colors';
@@ -26,8 +33,15 @@ const ICON_MAP: Record<string, LucideIcon> = {
   'book-open': BookOpen,
   sparkles: Sparkles,
   calendar: Calendar,
+  'calendar-check': CalendarCheck,
   clock: Clock,
   flame: Flame,
+  users: Users,
+  'shopping-bag': ShoppingBag,
+  'paw-print': PawPrint,
+  plane: Plane,
+  utensils: Utensils,
+  moon: Moon,
 };
 
 interface IconBadgeProps {
