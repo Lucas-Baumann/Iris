@@ -8,7 +8,8 @@ import type {
   RoutineCompletionMode,
 } from '@iris/shared';
 
-const DEFAULT_API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3334';
+const DEFAULT_API_URL =
+  process.env.EXPO_PUBLIC_API_URL || 'https://hestia-api-mbgp.onrender.com';
 
 let authToken: string | null = null;
 
@@ -150,29 +151,64 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
-  // Auth
+  // Auth (Héstia / Olimpo unificado)
   login: (email: string, password: string) =>
     request<{ user: ApiUser; token: string }>('/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     }),
 
-  register: (name: string, email: string, password: string, timezone = 'America/Sao_Paulo') =>
-    request<{ user: ApiUser; token: string }>('/auth/register', {
+  register: async (name: string, email: string, password: string) => {
+    const res = await request<
+      { user: ApiUser; token: string } | { requiresVerification: true; message?: string }
+    >('/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ name, email, password, timezone }),
-    }),
+      body: JSON.stringify({ name, email, password }),
+    });
+    if ('requiresVerification' in res) {
+      throw new Error(
+        res.message ||
+          'Conta criada! Verifique o código de 6 dígitos enviado no seu e-mail pelo Héstia e depois faça login.',
+      );
+    }
+    return res;
+  },
 
-  me: () => request<{ user: ApiUser }>('/me'),
+  me: async () => {
+    const raw = await request<ApiUser & { user?: ApiUser }>('/auth/me');
+    const user: ApiUser = raw.user ?? {
+      id: raw.id,
+      olimpoUserId: raw.id,
+      name: raw.name,
+      email: raw.email,
+      timezone: raw.timezone || 'America/Sao_Paulo',
+    };
+    return { user };
+  },
 
-  // Household
-  getCurrentHousehold: () => request<{ household: ApiHousehold | null }>('/households/current'),
+  // Household (Héstia / Olimpo unificado)
+  getCurrentHousehold: async () => {
+    try {
+      const raw = await request<ApiHousehold & { household?: ApiHousehold | null }>(
+        '/households/current',
+      );
+      return { household: 'household' in raw ? (raw.household ?? null) : raw };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message.toLowerCase() : '';
+      if (msg.includes('nenhuma casa') || msg.includes('não encontrada')) {
+        return { household: null };
+      }
+      throw err;
+    }
+  },
 
-  createHousehold: (name: string) =>
-    request<{ household: ApiHousehold }>('/households', {
+  createHousehold: async (name: string) => {
+    const raw = await request<ApiHousehold & { household?: ApiHousehold }>('/households', {
       method: 'POST',
       body: JSON.stringify({ name }),
-    }),
+    });
+    return { household: raw.household ?? raw };
+  },
 
   joinHousehold: (inviteCode: string) =>
     request<{ household: ApiHousehold }>('/households/join', {
@@ -180,16 +216,16 @@ export const api = {
       body: JSON.stringify({ inviteCode }),
     }),
 
-  // Categories
-  listCategories: () => request<{ categories: ApiCategory[] }>('/categories'),
+  // Categories (Módulo /iris/*)
+  listCategories: () => request<{ categories: ApiCategory[] }>('/iris/categories'),
 
-  // Timeline
+  // Timeline (Módulo /iris/*)
   getTimeline: (from: string, to: string, scope: 'ALL' | 'PERSONAL' | 'SHARED' = 'ALL') =>
     request<TimelineResponse>(
-      `/timeline?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&scope=${scope}`,
+      `/iris/timeline?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&scope=${scope}`,
     ),
 
-  // Calendar items
+  // Calendar items (Módulo /iris/*)
   createCalendarItem: (payload: {
     scope: ItemScope;
     categoryId?: string | null;
@@ -204,7 +240,7 @@ export const api = {
     recurrenceDaysOfWeek?: number[];
     reminderMinutesBefore?: number | null;
   }) =>
-    request<{ item: unknown }>('/calendar-items', {
+    request<{ item: unknown }>('/iris/calendar-items', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
@@ -217,12 +253,12 @@ export const api = {
       isCancelled?: boolean;
     },
   ) =>
-    request<{ override: unknown }>(`/calendar-items/${calendarItemId}/overrides`, {
+    request<{ override: unknown }>(`/iris/calendar-items/${calendarItemId}/overrides`, {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
 
-  // Routines
+  // Routines (Módulo /iris/*)
   createRoutine: (payload: {
     scope: ItemScope;
     categoryId?: string | null;
@@ -235,19 +271,19 @@ export const api = {
     recurrenceDaysOfWeek?: number[];
     reminderMinutesBefore?: number | null;
   }) =>
-    request<{ routine: unknown }>('/routines', {
+    request<{ routine: unknown }>('/iris/routines', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
 
   checkinRoutine: (routineId: string, localDate: string, status: CheckinStatus | null) =>
-    request<{ checkin: unknown }>(`/routines/${routineId}/checkin`, {
+    request<{ checkin: unknown }>(`/iris/routines/${routineId}/checkin`, {
       method: 'POST',
       body: JSON.stringify({ localDate, status }),
     }),
 
   getRoutineStats: (days = 30) =>
     request<{ todayLocalDate: string; windowDays: number; stats: RoutineStat[] }>(
-      `/routines/stats?days=${days}`,
+      `/iris/routines/stats?days=${days}`,
     ),
 };
