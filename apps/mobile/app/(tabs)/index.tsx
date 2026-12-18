@@ -14,6 +14,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import {
@@ -52,6 +53,20 @@ import { IconBadge } from '@/components/IconBadge';
 import { colors, hexToRgba, radii } from '@/theme/colors';
 
 const HESTIA_CRIMSON = '#DC2626';
+const CUSTOM_TEMPLATES_KEY = 'iris_custom_day_templates_v1';
+
+interface DayTemplate {
+  id: string;
+  name: string;
+  subtitle: string;
+  custom?: boolean;
+  blocks: Array<{
+    title: string;
+    start: string;
+    end: string;
+    categoryName: string;
+  }>;
+}
 
 const PERIOD_LABELS: Record<DayPeriod, string> = {
   MORNING: 'Manhã',
@@ -200,6 +215,8 @@ export default function TodayScreen() {
 
   // Templates modal
   const [templateModalOpen, setTemplateModalOpen] = useState(false);
+  const [customTemplates, setCustomTemplates] = useState<DayTemplate[]>([]);
+  const [newTemplateName, setNewTemplateName] = useState('');
   const [applyingTemplate, setApplyingTemplate] = useState(false);
 
   // Create / Edit modal state
@@ -261,6 +278,14 @@ export default function TodayScreen() {
 
   useEffect(() => {
     void loadCategories();
+    void AsyncStorage.getItem(CUSTOM_TEMPLATES_KEY)
+      .then((raw) => {
+        if (raw) {
+          const parsed = JSON.parse(raw) as DayTemplate[];
+          if (Array.isArray(parsed)) setCustomTemplates(parsed);
+        }
+      })
+      .catch(() => undefined);
   }, [loadCategories]);
 
   useEffect(() => {
@@ -586,27 +611,82 @@ export default function TodayScreen() {
     );
   }
 
-  async function applyDayTemplate(template: (typeof DAY_TEMPLATES)[number]) {
+  async function saveCurrentDayAsTemplate() {
+    const cleanName = newTemplateName.trim();
+    if (!cleanName) {
+      Alert.alert('Nome obrigatório', 'Digite um nome para o seu modelo personalizado.');
+      return;
+    }
+
+    const timedBlocks = (data?.items ?? []).filter(
+      (i) => !i.allDay && i.source !== 'HESTIA',
+    );
+    if (timedBlocks.length === 0) {
+      Alert.alert(
+        'Dia sem blocos',
+        'Adicione pelo menos 1 bloco na grade horária deste dia para salvar como modelo.',
+      );
+      return;
+    }
+
+    const created: DayTemplate = {
+      id: `custom-${Date.now()}`,
+      name: cleanName,
+      subtitle: `Criado a partir de ${formatDateBr(selectedDate)}`,
+      custom: true,
+      blocks: timedBlocks.map((b) => ({
+        title: b.title,
+        start: formatTime(b.startAt),
+        end: formatTime(b.endAt),
+        categoryName: b.category?.name ?? '',
+      })),
+    };
+
+    const next = [created, ...customTemplates];
+    setCustomTemplates(next);
+    setNewTemplateName('');
+    await AsyncStorage.setItem(CUSTOM_TEMPLATES_KEY, JSON.stringify(next)).catch(() => undefined);
+  }
+
+  async function deleteCustomTemplate(id: string) {
+    const next = customTemplates.filter((t) => t.id !== id);
+    setCustomTemplates(next);
+    await AsyncStorage.setItem(CUSTOM_TEMPLATES_KEY, JSON.stringify(next)).catch(() => undefined);
+  }
+
+  async function applyDayTemplate(template: DayTemplate | (typeof DAY_TEMPLATES)[number]) {
     setApplyingTemplate(true);
+    let applied = 0;
+    const skippedConflicts: string[] = [];
     try {
       for (const blk of template.blocks) {
         const matchedCat = categories.find(
           (c) => c.name.toLowerCase() === blk.categoryName.toLowerCase(),
         );
-        await api.createCalendarItem({
-          scope: 'PERSONAL',
-          categoryId: matchedCat?.id ?? null,
-          kind: 'TIME_BLOCK',
-          title: blk.title,
-          startAt: new Date(`${selectedDate}T${blk.start}:00`).toISOString(),
-          endAt: new Date(`${selectedDate}T${blk.end}:00`).toISOString(),
-          reminderMinutesBefore: 15,
-        });
+        try {
+          await api.createCalendarItem({
+            scope: 'PERSONAL',
+            categoryId: matchedCat?.id ?? null,
+            kind: 'TIME_BLOCK',
+            title: blk.title,
+            startAt: new Date(`${selectedDate}T${blk.start}:00`).toISOString(),
+            endAt: new Date(`${selectedDate}T${blk.end}:00`).toISOString(),
+            reminderMinutesBefore: 15,
+          });
+          applied += 1;
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : blk.title;
+          skippedConflicts.push(`${blk.title}: ${msg}`);
+        }
       }
       setTemplateModalOpen(false);
       await loadTimeline(true);
-    } catch {
-      Alert.alert('Erro', 'Não foi possível aplicar o modelo agora.');
+      if (skippedConflicts.length > 0) {
+        Alert.alert(
+          'Modelo aplicado com avisos',
+          `${applied} bloco(s) adicionado(s).\n\nIgnorados por conflito:\n• ${skippedConflicts.join('\n• ')}`,
+        );
+      }
     } finally {
       setApplyingTemplate(false);
     }
@@ -918,6 +998,12 @@ export default function TodayScreen() {
                           </Pressable>
                           <View style={styles.routineActions}>
                             <Pressable
+                              style={styles.actionIconBtn}
+                              onPress={() => openEditRoutineModal(routine)}
+                            >
+                              <Pencil size={14} color={colors.textSecondary} strokeWidth={2} />
+                            </Pressable>
+                            <Pressable
                               style={[
                                 styles.actionIconBtn,
                                 isSkipped && styles.skipBtnActive,
@@ -976,7 +1062,10 @@ export default function TodayScreen() {
 
       {/* Templates Modal */}
       <Modal visible={templateModalOpen} transparent animationType="slide">
-        <View style={styles.modalBackdrop}>
+        <KeyboardAvoidingView
+          style={styles.modalBackdrop}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
           <View style={styles.modalSheet}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Modelos de Dia</Text>
@@ -984,35 +1073,89 @@ export default function TodayScreen() {
                 <X size={20} color={colors.textSecondary} strokeWidth={2} />
               </Pressable>
             </View>
-            <Text style={styles.templateHint}>
-              Aplique blocos prontos em {formatDateBr(selectedDate)} com 1 toque:
-            </Text>
-            {DAY_TEMPLATES.map((tpl) => (
-              <Pressable
-                key={tpl.id}
-                style={styles.templateCard}
-                onPress={() => applyDayTemplate(tpl)}
-                disabled={applyingTemplate}
-              >
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.cardTitle}>{tpl.name}</Text>
-                  <Text style={styles.cardMeta}>{tpl.subtitle}</Text>
-                  <Text style={styles.templateCount}>
-                    {tpl.blocks.length} blocos ({tpl.blocks[0]?.start} –{' '}
-                    {tpl.blocks[tpl.blocks.length - 1]?.end})
-                  </Text>
-                </View>
-                {applyingTemplate ? (
-                  <ActivityIndicator color={colors.primary} />
-                ) : (
-                  <View style={styles.applyBadge}>
-                    <Text style={styles.applyBadgeText}>Aplicar</Text>
+
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+              {/* Criar modelo personalizado a partir do dia atual */}
+              <Text style={styles.inputLabel}>Salvar blocos de hoje como modelo</Text>
+              <View style={styles.saveTemplateRow}>
+                <TextInput
+                  style={[styles.input, { flex: 1, marginBottom: 0 }]}
+                  placeholder="Ex.: Minha Rotina de Quarta"
+                  placeholderTextColor={colors.textSecondary}
+                  value={newTemplateName}
+                  onChangeText={setNewTemplateName}
+                />
+                <Pressable style={styles.saveTemplateBtn} onPress={saveCurrentDayAsTemplate}>
+                  <Text style={styles.saveTemplateBtnText}>Salvar</Text>
+                </Pressable>
+              </View>
+
+              {customTemplates.length > 0 && (
+                <>
+                  <Text style={[styles.sectionTitle, { marginTop: 16 }]}>MEUS MODELOS</Text>
+                  {customTemplates.map((tpl) => (
+                    <View key={tpl.id} style={styles.templateCard}>
+                      <Pressable
+                        style={{ flex: 1 }}
+                        onPress={() => applyDayTemplate(tpl)}
+                        disabled={applyingTemplate}
+                      >
+                        <Text style={styles.cardTitle}>{tpl.name}</Text>
+                        <Text style={styles.cardMeta}>{tpl.subtitle}</Text>
+                        <Text style={styles.templateCount}>
+                          {tpl.blocks.length} bloco(s) ({tpl.blocks[0]?.start} –{' '}
+                          {tpl.blocks[tpl.blocks.length - 1]?.end})
+                        </Text>
+                      </Pressable>
+                      <Pressable
+                        style={styles.templateTrashBtn}
+                        onPress={() => deleteCustomTemplate(tpl.id)}
+                      >
+                        <Trash2 size={16} color={colors.danger} strokeWidth={2} />
+                      </Pressable>
+                      <Pressable
+                        style={styles.applyBadge}
+                        onPress={() => applyDayTemplate(tpl)}
+                        disabled={applyingTemplate}
+                      >
+                        <Text style={styles.applyBadgeText}>Aplicar</Text>
+                      </Pressable>
+                    </View>
+                  ))}
+                </>
+              )}
+
+              <Text style={[styles.sectionTitle, { marginTop: 16 }]}>MODELOS PRONTOS</Text>
+              <Text style={styles.templateHint}>
+                Aplicar em {formatDateBr(selectedDate)} (blocos com conflito são protegidos):
+              </Text>
+              {DAY_TEMPLATES.map((tpl) => (
+                <Pressable
+                  key={tpl.id}
+                  style={styles.templateCard}
+                  onPress={() => applyDayTemplate(tpl)}
+                  disabled={applyingTemplate}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.cardTitle}>{tpl.name}</Text>
+                    <Text style={styles.cardMeta}>{tpl.subtitle}</Text>
+                    <Text style={styles.templateCount}>
+                      {tpl.blocks.length} blocos ({tpl.blocks[0]?.start} –{' '}
+                      {tpl.blocks[tpl.blocks.length - 1]?.end})
+                    </Text>
                   </View>
-                )}
-              </Pressable>
-            ))}
+                  {applyingTemplate ? (
+                    <ActivityIndicator color={colors.primary} />
+                  ) : (
+                    <View style={styles.applyBadge}>
+                      <Text style={styles.applyBadgeText}>Aplicar</Text>
+                    </View>
+                  )}
+                </Pressable>
+              ))}
+            </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Create / Edit Modal */}
@@ -1352,7 +1495,12 @@ export default function TodayScreen() {
                 </>
               )}
 
-              {formError && <Text style={styles.errorText}>{formError}</Text>}
+              {formError && (
+                <View style={styles.errorBanner}>
+                  <AlertTriangle size={16} color={colors.danger} strokeWidth={2} />
+                  <Text style={styles.errorBannerText}>{formError}</Text>
+                </View>
+              )}
 
               <View style={styles.modalFooterRow}>
                 {editingId && (
@@ -1837,6 +1985,39 @@ const styles = StyleSheet.create({
   weekdayText: { fontSize: 13, fontWeight: '700', color: colors.textSecondary },
   weekdayTextActive: { color: colors.primary },
   errorText: { color: colors.danger, fontSize: 13, marginBottom: 10 },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    backgroundColor: hexToRgba(colors.danger, 0.14),
+    borderWidth: 1,
+    borderColor: hexToRgba(colors.danger, 0.4),
+    borderRadius: radii.md,
+    padding: 12,
+    marginBottom: 12,
+  },
+  errorBannerText: {
+    flex: 1,
+    color: '#FCA5A5',
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '600',
+  },
+  saveTemplateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  saveTemplateBtn: {
+    backgroundColor: colors.primary,
+    borderRadius: radii.md,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  saveTemplateBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
+  templateTrashBtn: {
+    padding: 6,
+  },
   modalFooterRow: {
     flexDirection: 'row',
     alignItems: 'center',
