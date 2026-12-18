@@ -1,0 +1,268 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum HouseholdRole {
+  OWNER
+  MEMBER
+}
+
+enum ItemScope {
+  PERSONAL
+  SHARED
+}
+
+enum CalendarItemKind {
+  TIME_BLOCK
+  EVENT
+  REMINDER
+}
+
+enum CalendarItemStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
+enum RecurrenceType {
+  NONE
+  DAILY
+  WEEKDAYS
+  WEEKLY
+  MONTHLY
+}
+
+enum DayPeriod {
+  MORNING
+  AFTERNOON
+  EVENING
+  ANYTIME
+}
+
+enum RoutineCompletionMode {
+  PER_USER
+  SHARED_ONCE
+}
+
+enum CheckinStatus {
+  DONE
+  SKIPPED
+}
+
+enum ItemSource {
+  IRIS
+  HESTIA
+  APOLO
+  GOOGLE_CALENDAR
+  APPLE_CALENDAR
+  ICS_IMPORT
+}
+
+// ==========================================
+// IDENTIDADE & CASA (ALINHADO AO HÉSTIA)
+// ==========================================
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  olimpoUserId String?  @unique @map("olimpo_user_id") @db.Uuid
+  name         String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  timezone     String   @default("America/Sao_Paulo")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  memberships     HouseholdMember[]
+  categories      Category[]
+  calendarItems   CalendarItem[]
+  routines        Routine[]
+  routineCheckins RoutineCheckin[]
+
+  @@map("users")
+}
+
+model Household {
+  id         String   @id @default(uuid()) @db.Uuid
+  name       String
+  inviteCode String   @unique @map("invite_code")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  members       HouseholdMember[]
+  categories    Category[]
+  calendarItems CalendarItem[]
+  routines      Routine[]
+
+  @@map("households")
+}
+
+model HouseholdMember {
+  id          String        @id @default(uuid()) @db.Uuid
+  householdId String        @map("household_id") @db.Uuid
+  userId      String        @map("user_id") @db.Uuid
+  role        HouseholdRole @default(MEMBER)
+  joinedAt    DateTime      @default(now()) @map("joined_at")
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([householdId, userId])
+  @@index([userId])
+  @@map("household_members")
+}
+
+// ==========================================
+// CATEGORIAS (LUCIDE + COR ASSINATURA)
+// ==========================================
+
+model Category {
+  id          String    @id @default(uuid()) @db.Uuid
+  scope       ItemScope @default(PERSONAL)
+  userId      String    @map("user_id") @db.Uuid
+  householdId String?   @map("household_id") @db.Uuid
+  name        String
+  color       String    @default("#0EA5E9")
+  icon        String    @default("calendar")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  household     Household?     @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  calendarItems CalendarItem[]
+  routines      Routine[]
+
+  @@index([userId, scope])
+  @@index([householdId])
+  @@map("categories")
+}
+
+// ==========================================
+// BLOCOS DE TEMPO, EVENTOS & LEMBRETES
+// ==========================================
+
+model CalendarItem {
+  id          String             @id @default(uuid()) @db.Uuid
+  scope       ItemScope          @default(PERSONAL)
+  userId      String             @map("user_id") @db.Uuid
+  householdId String?            @map("household_id") @db.Uuid
+  categoryId  String?            @map("category_id") @db.Uuid
+
+  kind        CalendarItemKind   @default(TIME_BLOCK)
+  title       String
+  description String?
+  location    String?
+  status      CalendarItemStatus @default(PENDING)
+
+  allDay    Boolean  @default(false) @map("all_day")
+  startAt   DateTime @map("start_at")
+  endAt     DateTime @map("end_at")
+  localDate String?  @map("local_date")
+
+  recurrenceType       RecurrenceType @default(NONE) @map("recurrence_type")
+  recurrenceInterval   Int            @default(1) @map("recurrence_interval")
+  recurrenceDaysOfWeek Int[]          @default([]) @map("recurrence_days_of_week")
+  recurrenceDayOfMonth Int?           @map("recurrence_day_of_month")
+  recurrenceUntil      DateTime?      @map("recurrence_until")
+
+  reminderMinutesBefore Int? @map("reminder_minutes_before")
+
+  source           ItemSource @default(IRIS)
+  externalId       String?    @map("external_id")
+  externalMetadata Json?      @map("external_metadata")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user      User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  household Household?             @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  category  Category?              @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  overrides CalendarItemOverride[]
+
+  @@index([userId, startAt, endAt])
+  @@index([householdId, startAt, endAt])
+  @@index([source, externalId])
+  @@map("calendar_items")
+}
+
+model CalendarItemOverride {
+  id             String              @id @default(uuid()) @db.Uuid
+  calendarItemId String              @map("calendar_item_id") @db.Uuid
+  occurrenceDate String              @map("occurrence_date")
+
+  title       String?
+  description String?
+  startAt     DateTime?           @map("start_at")
+  endAt       DateTime?           @map("end_at")
+  status      CalendarItemStatus?
+  isCancelled Boolean             @default(false) @map("is_cancelled")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  calendarItem CalendarItem @relation(fields: [calendarItemId], references: [id], onDelete: Cascade)
+
+  @@unique([calendarItemId, occurrenceDate])
+  @@map("calendar_item_overrides")
+}
+
+// ==========================================
+// ROTINAS, HÁBITOS & CONSTÂNCIA (STREAK)
+// ==========================================
+
+model Routine {
+  id          String                @id @default(uuid()) @db.Uuid
+  scope       ItemScope             @default(PERSONAL)
+  userId      String                @map("user_id") @db.Uuid
+  householdId String?               @map("household_id") @db.Uuid
+  categoryId  String?               @map("category_id") @db.Uuid
+
+  title           String
+  description     String?
+  period          DayPeriod             @default(ANYTIME)
+  scheduledTime   String?               @map("scheduled_time")
+  durationMinutes Int?                  @map("duration_minutes")
+  completionMode  RoutineCompletionMode @default(PER_USER) @map("completion_mode")
+
+  recurrenceType       RecurrenceType @default(DAILY) @map("recurrence_type")
+  recurrenceDaysOfWeek Int[]          @default([]) @map("recurrence_days_of_week")
+  recurrenceDayOfMonth Int?           @map("recurrence_day_of_month")
+
+  reminderMinutesBefore Int?     @map("reminder_minutes_before")
+  active                Boolean  @default(true)
+  sortOrder             Int      @default(0) @map("sort_order")
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  household Household?       @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  category  Category?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  checkins  RoutineCheckin[]
+
+  @@index([userId, active])
+  @@index([householdId, active])
+  @@map("routines")
+}
+
+model RoutineCheckin {
+  id          String        @id @default(uuid()) @db.Uuid
+  routineId   String        @map("routine_id") @db.Uuid
+  userId      String        @map("user_id") @db.Uuid
+  localDate   String        @map("local_date")
+  status      CheckinStatus @default(DONE)
+  completedAt DateTime      @default(now()) @map("completed_at")
+
+  routine Routine @relation(fields: [routineId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([routineId, userId, localDate])
+  @@index([routineId, localDate])
+  @@map("routine_checkins")
+}

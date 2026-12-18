@@ -1,0 +1,1950 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Íris — Identidade Visual & Brandboard (Ecossistema Olimpo)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --brand-primary: #0EA5E9;
+      --brand-hover: #38BDF8;
+      --brand-deep: #0369A1;
+      --semantic-success: #10B981;
+      --semantic-warning: #F59E0B;
+      --semantic-danger: #EF4444;
+      --olimpo-gold: #D4AF37;
+      --hestia-crimson: #DC2626;
+      --apolo-emerald: #10B981;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 20px;
+      --radius-full: 9999px;
+
+      --font-ui: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0B0D12;
+      --surface: #141821;
+      --elevated: #1B2130;
+      --border: #232938;
+      --border-strong: #313A4F;
+      --text-primary: #F8FAFC;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+      --badge-bg-alpha: 0.15;
+      --badge-border-alpha: 0.25;
+      --nav-active-bg: rgba(14, 165, 233, 0.14);
+      --nav-active-border: rgba(14, 165, 233, 0.28);
+      --hero-glow: radial-gradient(640px 260px at 82% -10%, rgba(14, 165, 233, 0.16), transparent 70%);
+      --card-shadow: none;
+      --header-bg: rgba(11, 13, 18, 0.84);
+      --mark-outer: #F8FAFC;
+    }
+
+    [data-theme="light"] {
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --elevated: #F1F5F9;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --badge-bg-alpha: 0.10;
+      --badge-border-alpha: 0.18;
+      --nav-active-bg: rgba(14, 165, 233, 0.08);
+      --nav-active-border: rgba(14, 165, 233, 0.22);
+      --hero-glow: radial-gradient(640px 260px at 82% -10%, rgba(14, 165, 233, 0.12), transparent 70%);
+      --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.03);
+      --header-bg: rgba(248, 250, 252, 0.86);
+      --mark-outer: #0F172A;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-ui);
+      background: var(--bg);
+      color: var(--text-primary);
+      line-height: 1.5;
+      transition: background 0.2s ease, color 0.2s ease;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono { font-family: var(--font-mono); }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* Top Sticky Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--header-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: inherit;
+    }
+    .wordmark {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ecosystem-pill {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--brand-primary);
+      background: rgba(14, 165, 233, 0.14);
+      border: 1px solid rgba(14, 165, 233, 0.26);
+      padding: 3px 9px;
+      border-radius: var(--radius-full);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-decoration: none;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .nav-links a:hover {
+      background: var(--elevated);
+      color: var(--text-primary);
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-full);
+      padding: 3px;
+      gap: 2px;
+    }
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: var(--radius-full);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .theme-btn.active {
+      background: var(--nav-active-bg);
+      color: var(--brand-primary);
+      box-shadow: inset 0 0 0 1px var(--nav-active-border);
+    }
+
+    /* Container & Sections */
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 36px 24px 80px;
+      display: flex;
+      flex-direction: column;
+      gap: 48px;
+    }
+
+    /* Hero */
+    .hero {
+      background: var(--surface);
+      background-image: var(--hero-glow);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 36px;
+      box-shadow: var(--card-shadow);
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 32px;
+      align-items: center;
+    }
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; padding: 24px; }
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--brand-primary);
+      margin-bottom: 12px;
+    }
+    .eyebrow-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--brand-primary);
+      box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.2);
+    }
+    .hero h1 {
+      font-size: clamp(28px, 4vw, 38px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin-bottom: 14px;
+    }
+    .hero p {
+      font-size: 15px;
+      color: var(--text-secondary);
+      max-width: 58ch;
+      margin-bottom: 22px;
+    }
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .meta-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: var(--radius-full);
+    }
+    .meta-chip strong { color: var(--text-primary); font-weight: 600; }
+    .swatch-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* Olimpo Family Switcher Preview */
+    .switcher-card {
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .switcher-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .switcher-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .switcher-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+    }
+    .switcher-item.active {
+      background: var(--nav-active-bg);
+      border-color: var(--nav-active-border);
+    }
+    .switcher-item-info { flex: 1; min-width: 0; }
+    .switcher-item-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .switcher-item-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .accent-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: var(--radius-sm);
+    }
+
+    /* Section Header */
+    .section {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      scroll-margin-top: 84px;
+    }
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+    }
+    .section-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--brand-primary);
+      margin-bottom: 4px;
+    }
+    .section-title {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .section-desc {
+      font-size: 14px;
+      color: var(--text-secondary);
+      max-width: 62ch;
+    }
+
+    /* Generic Card & Grids */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--card-shadow);
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .card-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    @media (max-width: 1000px) { .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 780px) { .grid-3, .grid-2 { grid-template-columns: 1fr; } }
+    @media (max-width: 540px) { .grid-4 { grid-template-columns: 1fr; } }
+
+    /* Logo Showcase */
+    .logo-stage {
+      height: 152px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+    .stage-dark { background: #0B0D12; border-color: #232938; }
+    .stage-light { background: #F8FAFC; border-color: #E2E8F0; }
+    .stage-grid-dark {
+      background-color: #141821;
+      background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+      background-size: 14px 14px;
+      border-color: #232938;
+    }
+    .stage-grid-light {
+      background-color: #FFFFFF;
+      background-image: radial-gradient(rgba(15, 23, 42, 0.1) 1px, transparent 1px);
+      background-size: 14px 14px;
+      border-color: #E2E8F0;
+    }
+    .file-pill {
+      display: inline-block;
+      margin-top: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--brand-primary);
+      background: rgba(14, 165, 233, 0.12);
+      border: 1px solid rgba(14, 165, 233, 0.22);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    /* Clearspace & Anatomy */
+    .clearspace-box {
+      display: inline-flex;
+      padding: 20px;
+      border: 1.5px dashed rgba(14, 165, 233, 0.55);
+      border-radius: 16px;
+      position: relative;
+      background: rgba(14, 165, 233, 0.05);
+    }
+    .clearspace-tag {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--brand-primary);
+      background: var(--surface);
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid rgba(14, 165, 233, 0.3);
+      white-space: nowrap;
+    }
+    .scale-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 22px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+    .scale-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+    .anatomy-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .anatomy-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .anatomy-list strong { color: var(--text-primary); }
+    .anatomy-bullet {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-top: 5px;
+      flex-shrink: 0;
+    }
+
+    /* Color Swatches */
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 12px;
+    }
+    .swatch-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+      text-align: left;
+      font-family: inherit;
+      color: inherit;
+    }
+    .swatch-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--brand-primary);
+    }
+    .swatch-color {
+      height: 76px;
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 8px;
+    }
+    .copy-hint {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(11, 13, 18, 0.55);
+      color: #F8FAFC;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+    .swatch-card:hover .copy-hint { opacity: 1; }
+    .swatch-body {
+      padding: 11px 12px;
+    }
+    .swatch-name {
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .swatch-hex {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+    .swatch-role {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Category Pills Grid */
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px;
+    }
+    .cat-card {
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+    .cat-card:hover { border-color: var(--brand-primary); }
+
+    /* Squircle Badge Translúcido (Regra Olimpo) */
+    .badge-squircle {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1px solid transparent;
+    }
+
+    /* Typography */
+    .type-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .type-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .type-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .tabular-demo {
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-top: 14px;
+    }
+    .tabular-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 0;
+      font-size: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tabular-row:last-child { border-bottom: none; }
+    .tabular-off { font-variant-numeric: proportional-nums; }
+
+    /* Icon Catalog */
+    .icon-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+      gap: 10px;
+    }
+    .icon-tile {
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+    }
+    .icon-label { font-size: 12px; font-weight: 600; color: var(--text-primary); }
+    .icon-code { font-family: var(--font-mono); font-size: 10px; color: var(--text-secondary); }
+
+    /* Interactive Components */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 15px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-primary {
+      background: var(--brand-primary);
+      color: #FFFFFF;
+    }
+    .btn-primary:hover { background: var(--brand-hover); }
+    .btn-secondary {
+      background: var(--elevated);
+      color: var(--text-primary);
+      border-color: var(--border);
+    }
+    .btn-secondary:hover { border-color: var(--border-strong); }
+    .btn-ghost {
+      background: var(--nav-active-bg);
+      color: var(--brand-primary);
+      border-color: var(--nav-active-border);
+    }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      color: #EF4444;
+      border-color: rgba(239, 68, 68, 0.28);
+    }
+
+    .pill-group {
+      display: inline-flex;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-full);
+      padding: 3px;
+      gap: 2px;
+    }
+    .pill-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: var(--radius-full);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pill-btn.active {
+      background: var(--nav-active-bg);
+      color: var(--brand-primary);
+      box-shadow: inset 0 0 0 1px var(--nav-active-border);
+    }
+
+    /* Timeline Block Card */
+    .time-block {
+      display: flex;
+      align-items: stretch;
+      gap: 12px;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      transition: border-color 0.15s ease, opacity 0.15s ease;
+    }
+    .time-block:hover { border-color: var(--border-strong); }
+    .time-block.done { opacity: 0.62; }
+    .time-block.done .tb-title { text-decoration: line-through; }
+    .tb-bar {
+      width: 4px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+    .tb-content { flex: 1; min-width: 0; }
+    .tb-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .tb-time {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .tb-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .tb-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+    .mini-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    /* Check Button */
+    .check-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      border: 1.75px solid var(--border-strong);
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: transparent;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+    .check-btn.checked {
+      background: var(--semantic-success);
+      border-color: var(--semantic-success);
+      color: #FFFFFF;
+    }
+
+    /* Routine Item */
+    .routine-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 12px;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+    .routine-row:hover { border-color: var(--border-strong); }
+    .routine-row.checked .routine-title {
+      text-decoration: line-through;
+      color: var(--text-secondary);
+    }
+    .routine-title { font-size: 13px; font-weight: 600; }
+    .routine-sub { font-size: 11px; color: var(--text-secondary); }
+    .streak-pill {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      font-weight: 700;
+      color: #F59E0B;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.26);
+      padding: 3px 8px;
+      border-radius: var(--radius-full);
+      white-space: nowrap;
+    }
+
+    /* Mobile Phone Frames Preview */
+    .mobile-showcase {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 380px));
+      justify-content: center;
+      gap: 28px;
+    }
+    @media (max-width: 860px) {
+      .mobile-showcase { grid-template-columns: minmax(0, 380px); }
+    }
+    .phone-frame {
+      background: var(--bg);
+      border: 6px solid var(--border-strong);
+      border-radius: 38px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 670px;
+      position: relative;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.32);
+    }
+    .phone-statusbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 22px 8px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .phone-notch {
+      width: 86px;
+      height: 22px;
+      border-radius: 999px;
+      background: #000000;
+    }
+    .phone-body {
+      flex: 1;
+      padding: 12px 16px 84px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .week-strip {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+    .day-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 4px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+    .day-pill strong {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+    .day-pill.active {
+      background: var(--brand-primary);
+      border-color: var(--brand-primary);
+      color: rgba(255, 255, 255, 0.9);
+    }
+    .day-pill.active strong { color: #FFFFFF; }
+    .phone-fab {
+      position: absolute;
+      right: 18px;
+      bottom: 82px;
+      width: 50px;
+      height: 50px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #0EA5E9, #0369A1);
+      color: #FFFFFF;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 24px rgba(14, 165, 233, 0.42);
+      cursor: pointer;
+    }
+    .phone-tabbar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 10px 12px 14px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+    .tab-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding: 4px 2px;
+      border-radius: 10px;
+    }
+    .tab-item.active {
+      color: var(--brand-primary);
+      background: var(--nav-active-bg);
+    }
+    .now-divider {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 2px 0;
+    }
+    .now-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--brand-primary);
+      box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.22);
+      flex-shrink: 0;
+    }
+    .now-line {
+      height: 1.5px;
+      flex: 1;
+      background: linear-gradient(90deg, var(--brand-primary), rgba(14, 165, 233, 0.08));
+    }
+    .now-label {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--brand-primary);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--surface);
+      color: var(--text-primary);
+      border: 1px solid var(--brand-primary);
+      border-radius: var(--radius-md);
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 100;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding-top: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <!-- Sticky Topbar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand-lockup" href="#top">
+        <svg width="34" height="34" viewBox="0 0 64 64" fill="none" aria-label="Símbolo Íris">
+          <rect width="64" height="64" rx="16" fill="#0B0D12" />
+          <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="15.25" stroke="#232938" stroke-width="1.5" />
+          <path d="M12 44C12 30.7 21 20 32 20C43 20 52 30.7 52 44" stroke="#F8FAFC" stroke-width="4.5" stroke-linecap="round" />
+          <path d="M21 44C21 35.7 25.9 29 32 29C38.1 29 43 35.7 43 44" stroke="#0EA5E9" stroke-width="4.5" stroke-linecap="round" />
+          <circle cx="32" cy="44" r="4.5" fill="#38BDF8" />
+          <circle cx="47" cy="21" r="3.2" fill="#38BDF8" />
+        </svg>
+        <span class="wordmark">
+          Íris
+          <span class="ecosystem-pill">Olimpo · Brandboard</span>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="Seções do brandboard">
+        <a href="#marca">Marca</a>
+        <a href="#cores">Cores</a>
+        <a href="#tipografia">Tipografia</a>
+        <a href="#iconografia">Iconografia</a>
+        <a href="#componentes">Componentes</a>
+        <a href="#preview">Preview</a>
+      </nav>
+
+      <div class="theme-toggle" role="group" aria-label="Alternar tema">
+        <button class="theme-btn active" id="btnDark" type="button" onclick="setTheme('dark')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          Dark
+        </button>
+        <button class="theme-btn" id="btnLight" type="button" onclick="setTheme('light')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          Light
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div>
+        <div class="eyebrow">
+          <span class="eyebrow-dot"></span>
+          Identidade Visual Mobile (iOS & Android) · Módulo 02 do Olimpo
+        </div>
+        <h1>Clareza temporal na palma da mão.</h1>
+        <p>
+          Inspirado em <strong>Íris</strong> — a deusa grega do arco-íris e mensageira que conecta mundos — o app
+          <strong>100% mobile (React Native / Expo)</strong> organiza blocos de tempo, rotinas recorrentes e compromissos
+          compartilhados sob o <strong>Design System Olimpo</strong>, assinado pelo azul <strong>Celeste</strong>.
+        </p>
+        <div class="hero-meta">
+          <span class="meta-chip">
+            <span class="swatch-dot" style="background:#0EA5E9"></span>
+            Cor Assinatura: <strong class="mono">#0EA5E9</strong>
+          </span>
+          <span class="meta-chip">
+            Plataforma: <strong>Mobile Only (iOS & Android)</strong>
+          </span>
+          <span class="meta-chip">
+            Ícones: <strong>lucide-react-native (2px)</strong>
+          </span>
+          <span class="meta-chip">
+            Alvo tátil: <strong>≥ 44×44pt · Bottom Sheets 20px</strong>
+          </span>
+        </div>
+      </div>
+
+      <!-- Olimpo App Switcher Context -->
+      <div class="switcher-card">
+        <div class="switcher-label">
+          <span>Família Olimpo · Apps do Ecossistema</span>
+          <span class="mono" style="color:var(--brand-primary)">--accent</span>
+        </div>
+        <div class="switcher-list">
+          <div class="switcher-item">
+            <svg width="32" height="32" viewBox="0 0 64 64" fill="none">
+              <rect width="64" height="64" rx="16" fill="#0B0D12"/>
+              <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="15.25" stroke="#232938" stroke-width="1.5"/>
+              <path d="M14 25L32 14L50 25" stroke="#D4AF37" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M21 29V45M32 29V45M43 29V45M16 49H48" stroke="#F8FAFC" stroke-width="4.2" stroke-linecap="round"/>
+            </svg>
+            <div class="switcher-item-info">
+              <div class="switcher-item-name">Olimpo</div>
+              <div class="switcher-item-sub">Hub central & Home unificada</div>
+            </div>
+            <span class="accent-tag" style="color:#D4AF37;background:rgba(212,175,55,0.14)">#D4AF37</span>
+          </div>
+
+          <div class="switcher-item">
+            <svg width="32" height="32" viewBox="0 0 64 64" fill="none">
+              <rect width="64" height="64" rx="16" fill="#0B0D12"/>
+              <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="15.25" stroke="#232938" stroke-width="1.5"/>
+              <path d="M13 30L32 15L51 30" stroke="#F8FAFC" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M19 29V46C19 48 20.6 49.5 22.5 49.5H41.5C43.4 49.5 45 48 45 46V29" stroke="#F8FAFC" stroke-width="4.2" stroke-linecap="round"/>
+              <path d="M32 25C32 25 25.5 31.2 25.5 37C25.5 40.6 28.4 43.5 32 43.5C35.6 43.5 38.5 40.6 38.5 37C38.5 34.4 37 32 35.6 30.4C35.2 32.6 33.9 33.9 32.7 34C33.8 31.3 33.4 27.9 32 25Z" fill="#DC2626"/>
+            </svg>
+            <div class="switcher-item-info">
+              <div class="switcher-item-name">Héstia</div>
+              <div class="switcher-item-sub">Lar, contas & preços de mercado</div>
+            </div>
+            <span class="accent-tag" style="color:#EF4444;background:rgba(220,38,38,0.14)">#DC2626</span>
+          </div>
+
+          <div class="switcher-item active">
+            <svg width="32" height="32" viewBox="0 0 64 64" fill="none">
+              <rect width="64" height="64" rx="16" fill="#0B0D12"/>
+              <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="15.25" stroke="#232938" stroke-width="1.5"/>
+              <path d="M12 44C12 30.7 21 20 32 20C43 20 52 30.7 52 44" stroke="#F8FAFC" stroke-width="4.5" stroke-linecap="round"/>
+              <path d="M21 44C21 35.7 25.9 29 32 29C38.1 29 43 35.7 43 44" stroke="#0EA5E9" stroke-width="4.5" stroke-linecap="round"/>
+              <circle cx="32" cy="44" r="4.5" fill="#38BDF8"/>
+              <circle cx="47" cy="21" r="3.2" fill="#38BDF8"/>
+            </svg>
+            <div class="switcher-item-info">
+              <div class="switcher-item-name">Íris <span style="font-size:10px;color:var(--brand-primary);font-weight:700">ATIVO</span></div>
+              <div class="switcher-item-sub">Calendário, blocos de tempo & rotina</div>
+            </div>
+            <span class="accent-tag" style="color:#38BDF8;background:rgba(14,165,233,0.16)">#0EA5E9</span>
+          </div>
+
+          <div class="switcher-item">
+            <svg width="32" height="32" viewBox="0 0 64 64" fill="none">
+              <rect width="64" height="64" rx="16" fill="#0B0D12"/>
+              <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="15.25" stroke="#232938" stroke-width="1.5"/>
+              <circle cx="32" cy="32" r="11" stroke="#F8FAFC" stroke-width="4"/>
+              <path d="M22 32H27L30 26L34 38L37 32H42" stroke="#10B981" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <div class="switcher-item-info">
+              <div class="switcher-item-name">Apolo</div>
+              <div class="switcher-item-sub">Saúde, calorias & bioimpedância</div>
+            </div>
+            <span class="accent-tag" style="color:#34D399;background:rgba(16,185,129,0.14)">#10B981</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Brand & Symbol -->
+    <section class="section" id="marca">
+      <div class="section-head">
+        <div>
+          <div class="section-num">01 · MARCA & SÍMBOLO</div>
+          <h2 class="section-title">Símbolo Oficial — I1 · Arco + Ponto Orbital</h2>
+        </div>
+        <p class="section-desc">
+          Quatro variações oficiais cobrindo App Icon, banners promocionais, headers em Dark Mode e superfícies claras em Light Mode.
+        </p>
+      </div>
+
+      <div class="grid-4">
+        <div class="card">
+          <div class="logo-stage stage-dark">
+            <svg width="92" height="92" viewBox="0 0 64 64" fill="none">
+              <rect width="64" height="64" rx="16" fill="#0B0D12" />
+              <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="15.25" stroke="#232938" stroke-width="1.5" />
+              <path d="M12 44C12 30.7 21 20 32 20C43 20 52 30.7 52 44" stroke="#F8FAFC" stroke-width="4.5" stroke-linecap="round" />
+              <path d="M21 44C21 35.7 25.9 29 32 29C38.1 29 43 35.7 43 44" stroke="#0EA5E9" stroke-width="4.5" stroke-linecap="round" />
+              <circle cx="32" cy="44" r="4.5" fill="#38BDF8" />
+              <circle cx="47" cy="21" r="3.2" fill="#38BDF8" />
+            </svg>
+          </div>
+          <div class="card-title">Principal Dark</div>
+          <div class="card-sub">App Icon principal (iOS/Android Dark), Splash Screen e loja.</div>
+          <span class="file-pill">iris-mark-dark.svg</span>
+        </div>
+
+        <div class="card">
+          <div class="logo-stage stage-dark">
+            <svg width="92" height="92" viewBox="0 0 64 64" fill="none">
+              <defs>
+                <linearGradient id="irisCelesteBg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#0EA5E9" />
+                  <stop offset="1" stop-color="#0369A1" />
+                </linearGradient>
+              </defs>
+              <rect width="64" height="64" rx="16" fill="url(#irisCelesteBg)" />
+              <path d="M12 44C12 30.7 21 20 32 20C43 20 52 30.7 52 44" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" />
+              <path d="M21 44C21 35.7 25.9 29 32 29C38.1 29 43 35.7 43 44" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" opacity="0.85" />
+              <circle cx="32" cy="44" r="4.5" fill="#FFFFFF" />
+              <circle cx="47" cy="21" r="3.2" fill="#FFFFFF" />
+            </svg>
+          </div>
+          <div class="card-title">Destaque Celeste</div>
+          <div class="card-sub">Gradiente #0EA5E9 → #0369A1 para onboarding, widgets e destaque.</div>
+          <span class="file-pill">iris-mark-celeste.svg</span>
+        </div>
+
+        <div class="card">
+          <div class="logo-stage stage-grid-dark">
+            <svg width="84" height="84" viewBox="0 0 64 64" fill="none">
+              <path d="M12 44C12 30.7 21 20 32 20C43 20 52 30.7 52 44" stroke="#F8FAFC" stroke-width="4.5" stroke-linecap="round" />
+              <path d="M21 44C21 35.7 25.9 29 32 29C38.1 29 43 35.7 43 44" stroke="#0EA5E9" stroke-width="4.5" stroke-linecap="round" />
+              <circle cx="32" cy="44" r="4.5" fill="#38BDF8" />
+              <circle cx="47" cy="21" r="3.2" fill="#38BDF8" />
+            </svg>
+          </div>
+          <div class="card-title">Transparente (Dark)</div>
+          <div class="card-sub">Header mobile em Dark Mode e camada foreground do Android Adaptive Icon.</div>
+          <span class="file-pill">iris-mark-transparent.svg</span>
+        </div>
+
+        <div class="card">
+          <div class="logo-stage stage-grid-light">
+            <svg width="84" height="84" viewBox="0 0 64 64" fill="none">
+              <path d="M12 44C12 30.7 21 20 32 20C43 20 52 30.7 52 44" stroke="#0F172A" stroke-width="4.5" stroke-linecap="round" />
+              <path d="M21 44C21 35.7 25.9 29 32 29C38.1 29 43 35.7 43 44" stroke="#0EA5E9" stroke-width="4.5" stroke-linecap="round" />
+              <circle cx="32" cy="44" r="4.5" fill="#0EA5E9" />
+              <circle cx="47" cy="21" r="3.2" fill="#0284C7" />
+            </svg>
+          </div>
+          <div class="card-title">Transparente (Light)</div>
+          <div class="card-sub">Header mobile em Light Mode, widgets claros e notificações.</div>
+          <span class="file-pill">iris-mark-light.svg</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Anatomia & Significado</div>
+          <div class="card-sub">Cada traço geométrico traduz um pilar funcional do Íris.</div>
+          <ul class="anatomy-list">
+            <li>
+              <span class="anatomy-bullet" style="background:var(--mark-outer)"></span>
+              <div><strong>Arco Externo (#F8FAFC / #0F172A):</strong> o horizonte do dia (Manhã → Tarde → Noite), mantendo o traço arquitetônico padrão de <span class="mono">4.5px</span> do Olimpo.</div>
+            </li>
+            <li>
+              <span class="anatomy-bullet" style="background:#0EA5E9"></span>
+              <div><strong>Arco Interno (#0EA5E9):</strong> os blocos de foco e rotinas recorrentes que dão ritmo ao cotidiano.</div>
+            </li>
+            <li>
+              <span class="anatomy-bullet" style="background:#38BDF8"></span>
+              <div><strong>Ponto Central (Âncora "Hoje"):</strong> o momento presente na linha do tempo — ponto de referência para o que importa agora.</div>
+            </li>
+            <li>
+              <span class="anatomy-bullet" style="background:#38BDF8"></span>
+              <div><strong>Ponto Orbital (Evento / Ponte):</strong> compromissos agendados e marcos sincronizados de outros apps do Olimpo.</div>
+            </li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Wordmark, Área de Respiro & Redução</div>
+          <div class="card-sub">Inter Bold (700), tracking <span class="mono">-0.02em</span>, margem mínima livre de 20%.</div>
+
+          <div style="margin-top:18px; display:flex; align-items:center; gap:24px; flex-wrap:wrap;">
+            <div class="clearspace-box">
+              <span class="clearspace-tag">Respiro ≥ 20%</span>
+              <div style="display:flex; align-items:center; gap:12px;">
+                <svg width="42" height="42" viewBox="0 0 64 64" fill="none">
+                  <rect width="64" height="64" rx="16" fill="#0B0D12" />
+                  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="15.25" stroke="#232938" stroke-width="1.5" />
+                  <path d="M12 44C12 30.7 21 20 32 20C43 20 52 30.7 52 44" stroke="#F8FAFC" stroke-width="4.5" stroke-linecap="round" />
+                  <path d="M21 44C21 35.7 25.9 29 32 29C38.1 29 43 35.7 43 44" stroke="#0EA5E9" stroke-width="4.5" stroke-linecap="round" />
+                  <circle cx="32" cy="44" r="4.5" fill="#38BDF8" />
+                  <circle cx="47" cy="21" r="3.2" fill="#38BDF8" />
+                </svg>
+                <div>
+                  <div style="font-size:24px; font-weight:700; letter-spacing:-0.02em; line-height:1;">Íris</div>
+                  <div style="font-size:11px; font-weight:600; color:var(--text-secondary); margin-top:3px;">por Olimpo</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="scale-row">
+            <div class="scale-item">
+              <svg width="56" height="56" viewBox="0 0 64 64" fill="none"><rect width="64" height="64" rx="16" fill="#0B0D12"/><rect x="0.75" y="0.75" width="62.5" height="62.5" rx="15.25" stroke="#232938" stroke-width="1.5"/><path d="M12 44C12 30.7 21 20 32 20C43 20 52 30.7 52 44" stroke="#F8FAFC" stroke-width="4.5" stroke-linecap="round"/><path d="M21 44C21 35.7 25.9 29 32 29C38.1 29 43 35.7 43 44" stroke="#0EA5E9" stroke-width="4.5" stroke-linecap="round"/><circle cx="32" cy="44" r="4.5" fill="#38BDF8"/><circle cx="47" cy="21" r="3.2" fill="#38BDF8"/></svg>
+              <span>56px · App</span>
+            </div>
+            <div class="scale-item">
+              <svg width="36" height="36" viewBox="0 0 64 64" fill="none"><rect width="64" height="64" rx="16" fill="#0B0D12"/><rect x="0.75" y="0.75" width="62.5" height="62.5" rx="15.25" stroke="#232938" stroke-width="1.5"/><path d="M12 44C12 30.7 21 20 32 20C43 20 52 30.7 52 44" stroke="#F8FAFC" stroke-width="4.5" stroke-linecap="round"/><path d="M21 44C21 35.7 25.9 29 32 29C38.1 29 43 35.7 43 44" stroke="#0EA5E9" stroke-width="4.5" stroke-linecap="round"/><circle cx="32" cy="44" r="4.5" fill="#38BDF8"/><circle cx="47" cy="21" r="3.2" fill="#38BDF8"/></svg>
+              <span>36px · Header</span>
+            </div>
+            <div class="scale-item">
+              <svg width="24" height="24" viewBox="0 0 64 64" fill="none"><rect width="64" height="64" rx="16" fill="#0B0D12"/><rect x="0.75" y="0.75" width="62.5" height="62.5" rx="15.25" stroke="#232938" stroke-width="1.5"/><path d="M12 44C12 30.7 21 20 32 20C43 20 52 30.7 52 44" stroke="#F8FAFC" stroke-width="4.5" stroke-linecap="round"/><path d="M21 44C21 35.7 25.9 29 32 29C38.1 29 43 35.7 43 44" stroke="#0EA5E9" stroke-width="4.5" stroke-linecap="round"/><circle cx="32" cy="44" r="4.5" fill="#38BDF8"/><circle cx="47" cy="21" r="3.2" fill="#38BDF8"/></svg>
+              <span>24px · Nav</span>
+            </div>
+            <div class="scale-item">
+              <svg width="16" height="16" viewBox="0 0 64 64" fill="none"><rect width="64" height="64" rx="16" fill="#0B0D12"/><path d="M12 44C12 30.7 21 20 32 20C43 20 52 30.7 52 44" stroke="#F8FAFC" stroke-width="5" stroke-linecap="round"/><path d="M21 44C21 35.7 25.9 29 32 29C38.1 29 43 35.7 43 44" stroke="#0EA5E9" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="44" r="5" fill="#38BDF8"/><circle cx="47" cy="21" r="3.6" fill="#38BDF8"/></svg>
+              <span>16px · Favicon</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Colors -->
+    <section class="section" id="cores">
+      <div class="section-head">
+        <div>
+          <div class="section-num">02 · PALETA DE CORES</div>
+          <h2 class="section-title">Celeste Assinatura, Superfícies & Categorias</h2>
+        </div>
+        <p class="section-desc">
+          Clique em qualquer cor para copiar o código HEX. A base Dark/Light é 100% compartilhada com o Olimpo e o Héstia.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-title" style="margin-bottom:12px;">Marca (Celeste) & Semântica Temporal</div>
+        <div class="swatch-grid" id="brandSwatches"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title" style="margin-bottom:12px;">Superfícies Dark Mode (Principal)</div>
+          <div class="swatch-grid" id="darkSwatches"></div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="margin-bottom:12px;">Superfícies Light Mode</div>
+          <div class="swatch-grid" id="lightSwatches"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" style="margin-bottom:4px;">Categorias Padrão do Íris (<span class="mono">DEFAULT_CATEGORY_PRESETS</span>)</div>
+        <div class="card-sub" style="margin-bottom:14px;">Usadas nas barras laterais de blocos de tempo e nos badges translúcidos (15% fundo / 25% borda no Dark · 10% / 18% no Light).</div>
+        <div class="cat-grid" id="categoryGrid"></div>
+      </div>
+    </section>
+
+    <!-- Section 3: Typography -->
+    <section class="section" id="tipografia">
+      <div class="section-head">
+        <div>
+          <div class="section-num">03 · TIPOGRAFIA & MÉTRICAS</div>
+          <h2 class="section-title">Inter + JetBrains Mono com <span class="mono">tabular-nums</span></h2>
+        </div>
+        <p class="section-desc">
+          Leitura limpa para títulos e descrições; precisão monoespaçada e alinhamento tabular obrigatório em horários, durações e streaks.
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title" style="margin-bottom:8px;">Hierarquia UI (Inter)</div>
+          <div class="type-row">
+            <div style="font-size:28px;font-weight:800;letter-spacing:-0.025em;">Hoje, 7 de Dezembro</div>
+            <span class="type-meta">2xl · 28px / 800</span>
+          </div>
+          <div class="type-row">
+            <div style="font-size:22px;font-weight:700;letter-spacing:-0.02em;">Blocos da Manhã</div>
+            <span class="type-meta">xl · 22px / 700</span>
+          </div>
+          <div class="type-row">
+            <div style="font-size:18px;font-weight:600;letter-spacing:-0.01em;">Deep Work — Arquitetura</div>
+            <span class="type-meta">lg · 18px / 600</span>
+          </div>
+          <div class="type-row">
+            <div style="font-size:15px;font-weight:400;color:var(--text-secondary);">Organize seu dia em blocos claros e rotinas leves.</div>
+            <span class="type-meta">base · 15px / 400</span>
+          </div>
+          <div class="type-row">
+            <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--brand-primary);">PERÍODO · MANHÃ · 06:00–12:00</div>
+            <span class="type-meta">eyebrow · 11px / 700</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+            <div>
+              <div class="card-title">Precisão Temporal (JetBrains Mono)</div>
+              <div class="card-sub">Compare o alinhamento vertical com <span class="mono">tabular-nums</span> ativo.</div>
+            </div>
+            <button class="btn btn-ghost" id="tabularToggleBtn" type="button" onclick="toggleTabular()">
+              tabular-nums: ON
+            </button>
+          </div>
+
+          <div class="tabular-demo" id="tabularDemo">
+            <div class="tabular-row">
+              <span class="mono tabular" data-tab>07:00 — 07:45</span>
+              <span style="font-size:13px;font-weight:500;">Treino Funcional</span>
+              <span class="mono tabular" data-tab style="font-size:12px;color:var(--semantic-success);">45m · 14d</span>
+            </div>
+            <div class="tabular-row">
+              <span class="mono tabular" data-tab>09:00 — 11:30</span>
+              <span style="font-size:13px;font-weight:500;">Foco Profundo · API</span>
+              <span class="mono tabular" data-tab style="font-size:12px;color:var(--brand-primary);">2h 30m</span>
+            </div>
+            <div class="tabular-row">
+              <span class="mono tabular" data-tab>14:15 — 15:00</span>
+              <span style="font-size:13px;font-weight:500;">Revisão Semanal</span>
+              <span class="mono tabular" data-tab style="font-size:12px;color:var(--text-secondary);">45m</span>
+            </div>
+            <div class="tabular-row">
+              <span class="mono tabular" data-tab>19:30 — 20:15</span>
+              <span style="font-size:13px;font-weight:500;">Jantar em Casa</span>
+              <span class="mono tabular" data-tab style="font-size:12px;color:var(--semantic-warning);">Casa</span>
+            </div>
+          </div>
+          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+            <span class="mini-pill mono">Convite: IRIS-7K4M</span>
+            <span class="mini-pill mono">TZ: America/Sao_Paulo</span>
+            <span class="mini-pill mono">Streak: 21 dias</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Iconography -->
+    <section class="section" id="iconografia">
+      <div class="section-head">
+        <div>
+          <div class="section-num">04 · ICONOGRAFIA LUCIDE</div>
+          <h2 class="section-title">Outline + Badge Translúcido (Catálogo Canônico)</h2>
+        </div>
+        <p class="section-desc">
+          Padrão <strong>lucide-react-native</strong>: traço arredondado de <span class="mono">2px</span>, escala fixa <span class="mono">16px · 20px · 24px</span> (Tab Bar) e badges squircle <span class="mono">36×36px (r=12px)</span>.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="icon-grid" id="iconCatalog"></div>
+      </div>
+    </section>
+
+    <!-- Section 5: Components -->
+    <section class="section" id="componentes">
+      <div class="section-head">
+        <div>
+          <div class="section-num">05 · COMPONENTES DE AGENDA & ROTINA</div>
+          <h2 class="section-title">Blocos de Tempo, Rotinas & Ponte Olimpo</h2>
+        </div>
+        <p class="section-desc">
+          Interaja com os itens abaixo: marque blocos como concluídos ou faça check-in nas rotinas para ver o streak reagir.
+        </p>
+      </div>
+
+      <div class="grid-3">
+        <!-- Column 1: Time Blocks & Controls -->
+        <div class="card" style="display:flex;flex-direction:column;gap:14px;">
+          <div>
+            <div class="card-title">Blocos de Tempo & Ações</div>
+            <div class="card-sub">Raios <span class="mono">12px/16px</span>, contraste de superfície e barra de categoria.</div>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button class="btn btn-primary" type="button">+ Novo Bloco</button>
+            <button class="btn btn-ghost" type="button">Hoje</button>
+            <button class="btn btn-secondary" type="button">Semana</button>
+            <button class="btn btn-danger" type="button">Conflito</button>
+          </div>
+
+          <div class="time-block" data-checkable>
+            <div class="tb-bar" style="background:#8B5CF6;"></div>
+            <div class="tb-content">
+              <div class="tb-top">
+                <span class="tb-time">09:00 — 11:00 · 2h</span>
+                <button class="check-btn" type="button" onclick="toggleBlock(this)" aria-label="Concluir bloco">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                </button>
+              </div>
+              <div class="tb-title">Deep Work · Design System Íris</div>
+              <div class="tb-meta">
+                <span class="mini-pill" style="color:#A78BFA;border-color:rgba(139,92,246,0.3);background:rgba(139,92,246,0.12);">Foco</span>
+                <span class="mini-pill">Pessoal</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="time-block" data-checkable>
+            <div class="tb-bar" style="background:#F59E0B;"></div>
+            <div class="tb-content">
+              <div class="tb-top">
+                <span class="tb-time">18:30 — 19:30 · 1h</span>
+                <button class="check-btn" type="button" onclick="toggleBlock(this)" aria-label="Concluir bloco">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                </button>
+              </div>
+              <div class="tb-title">Compras da Semana (Mercado)</div>
+              <div class="tb-meta">
+                <span class="mini-pill" style="color:#F59E0B;border-color:rgba(245,158,11,0.3);background:rgba(245,158,11,0.12);">Casa</span>
+                <span class="mini-pill" style="color:var(--brand-primary);border-color:rgba(14,165,233,0.3);background:rgba(14,165,233,0.1);">Compartilhado</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Column 2: Routines & Streaks -->
+        <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div>
+              <div class="card-title">Rotinas & Constância</div>
+              <div class="card-sub">Clique para fazer check-in diário.</div>
+            </div>
+            <span class="mono tabular" id="routineCounter" style="font-size:12px;font-weight:700;color:var(--brand-primary);">1/3</span>
+          </div>
+
+          <div class="routine-row checked" onclick="toggleRoutine(this)" data-streak="14">
+            <span class="check-btn checked">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            </span>
+            <div>
+              <div class="routine-title">Hidratação + Sol Matinal</div>
+              <div class="routine-sub">Manhã · Diário · Individual</div>
+            </div>
+            <span class="streak-pill">🔥 <span class="streak-val">14</span>d</span>
+          </div>
+
+          <div class="routine-row" onclick="toggleRoutine(this)" data-streak="8">
+            <span class="check-btn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            </span>
+            <div>
+              <div class="routine-title">Leitura 25 min</div>
+              <div class="routine-sub">Noite · Dias úteis · Individual</div>
+            </div>
+            <span class="streak-pill">🔥 <span class="streak-val">8</span>d</span>
+          </div>
+
+          <div class="routine-row" onclick="toggleRoutine(this)" data-streak="5">
+            <span class="check-btn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            </span>
+            <div>
+              <div class="routine-title">Organizar cozinha à noite</div>
+              <div class="routine-sub">Noite · Casa · Concluir 1x</div>
+            </div>
+            <span class="streak-pill">🔥 <span class="streak-val">5</span>d</span>
+          </div>
+        </div>
+
+        <!-- Column 3: Olimpo Ecosystem Bridge -->
+        <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+          <div>
+            <div class="card-title">Ponte do Ecossistema Olimpo</div>
+            <div class="card-sub">Marcos externos (<span class="mono">ItemSource</span>) integrados à agenda sem ruído visual.</div>
+          </div>
+
+          <div class="time-block">
+            <div class="tb-bar" style="background:#DC2626;"></div>
+            <div class="tb-content">
+              <div class="tb-top">
+                <span class="tb-time">Dia todo · Vencimento</span>
+                <span class="mini-pill" style="color:#EF4444;border-color:rgba(220,38,38,0.3);background:rgba(220,38,38,0.12);">Héstia</span>
+              </div>
+              <div class="tb-title">Conta de Energia — Enel</div>
+              <div class="tb-meta">
+                <span class="mini-pill">Lembrete automático</span>
+                <span class="mini-pill">Casa</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="time-block">
+            <div class="tb-bar" style="background:#10B981;"></div>
+            <div class="tb-content">
+              <div class="tb-top">
+                <span class="tb-time">07:15 · 10m</span>
+                <span class="mini-pill" style="color:#10B981;border-color:rgba(16,185,129,0.3);background:rgba(16,185,129,0.12);">Apolo</span>
+              </div>
+              <div class="tb-title">Pesagem na Balança (Bioimpedância)</div>
+              <div class="tb-meta">
+                <span class="mini-pill">Saúde</span>
+                <span class="mini-pill">Pessoal</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 6: Live Mobile UI Preview -->
+    <section class="section" id="preview">
+      <div class="section-head">
+        <div>
+          <div class="section-num">06 · PREVIEW DE INTERFACE MOBILE</div>
+          <h2 class="section-title">Telas Nativas — "Hoje" & "Rotinas" (iOS / Android)</h2>
+        </div>
+        <p class="section-desc">
+          Simulação em escala mobile com Bottom Tab Bar (<span class="mono">24px</span>), FAB Celeste, filtro de escopo (<span class="mono">Tudo / Eu / Casa</span>) e resposta ao Dark/Light Mode.
+        </p>
+      </div>
+
+      <div class="mobile-showcase">
+        <!-- Phone 1: Hoje (Linha do Tempo) -->
+        <div class="phone-frame">
+          <div class="phone-statusbar">
+            <span>14:15</span>
+            <span class="phone-notch" aria-hidden="true"></span>
+            <span>5G · 92%</span>
+          </div>
+
+          <div class="phone-body">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <svg width="30" height="30" viewBox="0 0 64 64" fill="none">
+                  <rect width="64" height="64" rx="16" fill="#0B0D12"/>
+                  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="15.25" stroke="#232938" stroke-width="1.5"/>
+                  <path d="M12 44C12 30.7 21 20 32 20C43 20 52 30.7 52 44" stroke="#F8FAFC" stroke-width="4.5" stroke-linecap="round"/>
+                  <path d="M21 44C21 35.7 25.9 29 32 29C38.1 29 43 35.7 43 44" stroke="#0EA5E9" stroke-width="4.5" stroke-linecap="round"/>
+                  <circle cx="32" cy="44" r="4.5" fill="#38BDF8"/>
+                  <circle cx="47" cy="21" r="3.2" fill="#38BDF8"/>
+                </svg>
+                <div>
+                  <div style="font-size:11px;font-weight:700;color:var(--brand-primary);text-transform:uppercase;letter-spacing:0.06em;">Dezembro</div>
+                  <div style="font-size:18px;font-weight:800;letter-spacing:-0.02em;line-height:1.1;">Hoje</div>
+                </div>
+              </div>
+              <div class="pill-group" role="group" aria-label="Filtrar escopo">
+                <button class="pill-btn active" type="button" style="padding:5px 9px;font-size:11px;" onclick="filterPreview('all', this)">Tudo</button>
+                <button class="pill-btn" type="button" style="padding:5px 9px;font-size:11px;" onclick="filterPreview('personal', this)">Eu</button>
+                <button class="pill-btn" type="button" style="padding:5px 9px;font-size:11px;" onclick="filterPreview('shared', this)">Casa</button>
+              </div>
+            </div>
+
+            <div class="week-strip">
+              <div class="day-pill"><span>Dom</span><strong>06</strong></div>
+              <div class="day-pill active"><span>Seg</span><strong>07</strong></div>
+              <div class="day-pill"><span>Ter</span><strong>08</strong></div>
+              <div class="day-pill"><span>Qua</span><strong>09</strong></div>
+              <div class="day-pill"><span>Qui</span><strong>10</strong></div>
+              <div class="day-pill"><span>Sex</span><strong>11</strong></div>
+              <div class="day-pill"><span>Sáb</span><strong>12</strong></div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:9px;" id="previewTimeline">
+              <div class="time-block done" data-scope="personal" style="padding:10px 12px;">
+                <div class="tb-bar" style="background:#10B981;"></div>
+                <div class="tb-content">
+                  <div class="tb-top">
+                    <span class="tb-time">07:00 — 07:50</span>
+                    <span class="mini-pill" style="color:#10B981;border-color:rgba(16,185,129,0.3);background:rgba(16,185,129,0.12);">Feito</span>
+                  </div>
+                  <div class="tb-title" style="font-size:13px;">Treino de Força</div>
+                </div>
+              </div>
+
+              <div class="time-block" data-scope="personal" style="padding:10px 12px;">
+                <div class="tb-bar" style="background:#0EA5E9;"></div>
+                <div class="tb-content">
+                  <div class="tb-top">
+                    <span class="tb-time">10:00 — 12:00</span>
+                    <span class="mini-pill" style="color:#38BDF8;border-color:rgba(14,165,233,0.3);background:rgba(14,165,233,0.12);">Trabalho</span>
+                  </div>
+                  <div class="tb-title" style="font-size:13px;">Sprint · App Íris</div>
+                </div>
+              </div>
+
+              <div class="now-divider">
+                <span class="now-dot"></span>
+                <span class="now-label">AGORA · 14:15</span>
+                <div class="now-line"></div>
+              </div>
+
+              <div class="time-block" data-scope="personal" style="padding:10px 12px;">
+                <div class="tb-bar" style="background:#6366F1;"></div>
+                <div class="tb-content">
+                  <div class="tb-top">
+                    <span class="tb-time">14:30 — 15:45</span>
+                    <span class="mini-pill" style="color:#818CF8;border-color:rgba(99,102,241,0.3);background:rgba(99,102,241,0.12);">Estudos</span>
+                  </div>
+                  <div class="tb-title" style="font-size:13px;">Expo Router & Gestos</div>
+                </div>
+              </div>
+
+              <div class="time-block" data-scope="shared" style="padding:10px 12px;">
+                <div class="tb-bar" style="background:#F59E0B;"></div>
+                <div class="tb-content">
+                  <div class="tb-top">
+                    <span class="tb-time">19:00 — 20:00</span>
+                    <span class="mini-pill" style="color:#F59E0B;border-color:rgba(245,158,11,0.3);background:rgba(245,158,11,0.12);">Casa</span>
+                  </div>
+                  <div class="tb-title" style="font-size:13px;">Planejamento da Semana</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button class="phone-fab" type="button" onclick="showToast('Abrir Bottom Sheet: Novo Bloco de Tempo')" aria-label="Novo bloco">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+          </button>
+
+          <nav class="phone-tabbar" aria-label="Navegação Mobile">
+            <div class="tab-item active">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h5"/><circle cx="16" cy="16" r="6"/><path d="M16 14v2l1.5 1.5"/></svg>
+              <span>Hoje</span>
+            </div>
+            <div class="tab-item">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
+              <span>Agenda</span>
+            </div>
+            <div class="tab-item">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+              <span>Rotinas</span>
+            </div>
+            <div class="tab-item">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <span>Casa</span>
+            </div>
+          </nav>
+        </div>
+
+        <!-- Phone 2: Rotinas & Constância -->
+        <div class="phone-frame">
+          <div class="phone-statusbar">
+            <span>14:15</span>
+            <span class="phone-notch" aria-hidden="true"></span>
+            <span>5G · 92%</span>
+          </div>
+
+          <div class="phone-body">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <div>
+                <div style="font-size:11px;font-weight:700;color:var(--brand-primary);text-transform:uppercase;letter-spacing:0.06em;">Ritmo Diário</div>
+                <div style="font-size:18px;font-weight:800;letter-spacing:-0.02em;line-height:1.1;">Rotinas</div>
+              </div>
+              <span class="streak-pill" style="margin-left:0;">🔥 14 dias</span>
+            </div>
+
+            <div style="padding:14px;border-radius:16px;background:var(--surface);border:1px solid var(--border);">
+              <div style="display:flex;align-items:baseline;justify-content:space-between;">
+                <span style="font-size:12px;font-weight:600;color:var(--text-secondary);">Progresso de hoje</span>
+                <span class="mono tabular" style="font-size:18px;font-weight:800;color:var(--brand-primary);">75%</span>
+              </div>
+              <div style="height:7px;background:var(--elevated);border-radius:99px;margin-top:8px;overflow:hidden;">
+                <div style="width:75%;height:100%;background:linear-gradient(90deg,#0EA5E9,#38BDF8);border-radius:99px;"></div>
+              </div>
+            </div>
+
+            <div style="font-size:11px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.07em;">Manhã</div>
+            <div class="routine-row checked" style="padding:10px 11px;">
+              <span class="check-btn checked">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+              </span>
+              <div>
+                <div class="routine-title" style="font-size:12px;">Água + Sol 10 min</div>
+                <div class="routine-sub">07:00 · Individual</div>
+              </div>
+              <span class="streak-pill">🔥 14d</span>
+            </div>
+
+            <div style="font-size:11px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.07em;margin-top:2px;">Noite</div>
+            <div class="routine-row" style="padding:10px 11px;">
+              <span class="check-btn"></span>
+              <div>
+                <div class="routine-title" style="font-size:12px;">Leitura 25 min</div>
+                <div class="routine-sub">21:30 · Dias úteis</div>
+              </div>
+              <span class="streak-pill">🔥 8d</span>
+            </div>
+
+            <div style="font-size:11px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.07em;margin-top:2px;">Ponte Olimpo</div>
+            <div class="time-block" style="padding:10px 12px;">
+              <div class="tb-bar" style="background:#DC2626;"></div>
+              <div class="tb-content">
+                <div class="tb-top">
+                  <span class="tb-time">Vence hoje</span>
+                  <span class="mini-pill" style="color:#EF4444;border-color:rgba(220,38,38,0.3);background:rgba(220,38,38,0.12);">Héstia</span>
+                </div>
+                <div class="tb-title" style="font-size:13px;">Conta de Energia — Enel</div>
+              </div>
+            </div>
+          </div>
+
+          <nav class="phone-tabbar" aria-label="Navegação Mobile">
+            <div class="tab-item">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h5"/><circle cx="16" cy="16" r="6"/><path d="M16 14v2l1.5 1.5"/></svg>
+              <span>Hoje</span>
+            </div>
+            <div class="tab-item">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
+              <span>Agenda</span>
+            </div>
+            <div class="tab-item active">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+              <span>Rotinas</span>
+            </div>
+            <div class="tab-item">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <span>Casa</span>
+            </div>
+          </nav>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div><strong>Íris</strong> · Ecossistema <strong>Olimpo</strong> — Design System Compartilhado</div>
+      <div class="mono">packages/shared/src/theme.ts · Celeste #0EA5E9</div>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast">Copiado!</div>
+
+  <script>
+    const BRAND_SWATCHES = [
+      { name: 'brand.primary', hex: '#0EA5E9', role: 'Celeste principal, CTAs, item ativo' },
+      { name: 'brand.primaryHover', hex: '#38BDF8', role: 'Hover, ponto orbital e foco' },
+      { name: 'brand.primaryDeep', hex: '#0369A1', role: 'Gradiente profundo e pressed' },
+      { name: 'semantic.success', hex: '#10B981', role: 'Concluído, check-in e streak' },
+      { name: 'semantic.warning', hex: '#F59E0B', role: 'Pendente, lembrete e atenção' },
+      { name: 'semantic.danger', hex: '#EF4444', role: 'Atrasado, conflito e destrutivo' },
+    ];
+
+    const DARK_SWATCHES = [
+      { name: 'background', hex: '#0B0D12', role: 'Fundo base das telas' },
+      { name: 'surface', hex: '#141821', role: 'Cards, sheets e tab bar' },
+      { name: 'elevated', hex: '#1B2130', role: 'Itens internos e inputs' },
+      { name: 'border', hex: '#232938', role: 'Bordas sutis 1px' },
+      { name: 'textPrimary', hex: '#F8FAFC', role: 'Títulos e horários' },
+      { name: 'textSecondary', hex: '#94A3B8', role: 'Rótulos e ícones inativos' },
+    ];
+
+    const LIGHT_SWATCHES = [
+      { name: 'background', hex: '#F8FAFC', role: 'Fundo base claro' },
+      { name: 'surface', hex: '#FFFFFF', role: 'Cards e containers' },
+      { name: 'elevated', hex: '#F1F5F9', role: 'Itens internos e inputs' },
+      { name: 'border', hex: '#E2E8F0', role: 'Bordas sutis 1px' },
+      { name: 'textPrimary', hex: '#0F172A', role: 'Títulos e horários' },
+      { name: 'textSecondary', hex: '#475569', role: 'Rótulos e subtítulos' },
+    ];
+
+    const CATEGORIES = [
+      { name: 'Trabalho', color: '#0EA5E9', icon: 'briefcase', svg: '<rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>' },
+      { name: 'Foco', color: '#8B5CF6', icon: 'target', svg: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>' },
+      { name: 'Treino', color: '#10B981', icon: 'dumbbell', svg: '<path d="M14.4 14.4 9.6 9.6"/><path d="M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829z"/><path d="m21.5 21.5-1.4-1.4"/><path d="M3.9 3.9 2.5 2.5"/><path d="M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1-2.828-2.829l2.828-2.828a2 2 0 1 1 2.829 2.828l1.767-1.768a2 2 0 1 1 2.829 2.829z"/>' },
+      { name: 'Casa', color: '#F59E0B', icon: 'home', svg: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>' },
+      { name: 'Saúde', color: '#14B8A6', icon: 'heart-pulse', svg: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>' },
+      { name: 'Estudos', color: '#6366F1', icon: 'book-open', svg: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>' },
+      { name: 'Lazer', color: '#EC4899', icon: 'sparkles', svg: '<path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>' },
+    ];
+
+    const ICON_CATALOG = [
+      { label: 'Hoje / Timeline', code: 'calendar-clock', color: '#0EA5E9', svg: '<path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h5"/><circle cx="16" cy="16" r="6"/><path d="M16 14v2l1.5 1.5"/>' },
+      { label: 'Calendário', code: 'calendar-days', color: '#0EA5E9', svg: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/>' },
+      { label: 'Rotinas', code: 'repeat', color: '#38BDF8', svg: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>' },
+      { label: 'Manhã', code: 'sunrise', color: '#F59E0B', svg: '<path d="M12 2v8"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="m8 6 4-4 4 4"/><path d="M16 18a4 4 0 0 0-8 0"/>' },
+      { label: 'Tarde', code: 'sun', color: '#F59E0B', svg: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/>' },
+      { label: 'Noite', code: 'moon', color: '#8B5CF6', svg: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>' },
+      { label: 'Lembrete', code: 'bell', color: '#0EA5E9', svg: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>' },
+      { label: 'Constância', code: 'flame', color: '#F59E0B', svg: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>' },
+      { label: 'Concluído', code: 'check-circle-2', color: '#10B981', svg: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>' },
+      { label: 'Conflito', code: 'alert-triangle', color: '#EF4444', svg: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>' },
+      { label: 'Casa / Casal', code: 'users', color: '#0EA5E9', svg: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>' },
+      { label: 'Ponte Olimpo', code: 'link-2', color: '#D4AF37', svg: '<path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 1 1 0 10h-2"/><line x1="8" x2="16" y1="12" y2="12"/>' },
+    ];
+
+    function hexToRgba(hex, alpha) {
+      const clean = hex.replace('#', '');
+      const r = parseInt(clean.substring(0, 2), 16);
+      const g = parseInt(clean.substring(2, 4), 16);
+      const b = parseInt(clean.substring(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function renderSwatches(targetId, list) {
+      const container = document.getElementById(targetId);
+      container.innerHTML = list.map(s => `
+        <button class="swatch-card" type="button" onclick="copyHex('${s.hex}', '${s.name}')">
+          <div class="swatch-color" style="background:${s.hex}; border-bottom:1px solid var(--border);">
+            <span class="copy-hint">Copiar</span>
+          </div>
+          <div class="swatch-body">
+            <div class="swatch-name">${s.name}</div>
+            <div class="swatch-hex">${s.hex}</div>
+            <div class="swatch-role">${s.role}</div>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    function renderBadges() {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const bgAlpha = isDark ? 0.15 : 0.10;
+      const borderAlpha = isDark ? 0.25 : 0.18;
+
+      document.getElementById('categoryGrid').innerHTML = CATEGORIES.map(c => `
+        <div class="cat-card" onclick="copyHex('${c.color}', '${c.name}')">
+          <span class="badge-squircle" style="background:${hexToRgba(c.color, bgAlpha)};border-color:${hexToRgba(c.color, borderAlpha)};color:${c.color};">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${c.svg}</svg>
+          </span>
+          <div>
+            <div style="font-size:13px;font-weight:700;">${c.name}</div>
+            <div class="mono" style="font-size:11px;color:var(--text-secondary);">${c.color}</div>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('iconCatalog').innerHTML = ICON_CATALOG.map(ic => `
+        <div class="icon-tile">
+          <span class="badge-squircle" style="background:${hexToRgba(ic.color, bgAlpha)};border-color:${hexToRgba(ic.color, borderAlpha)};color:${ic.color};">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic.svg}</svg>
+          </span>
+          <div class="icon-label">${ic.label}</div>
+          <div class="icon-code">${ic.code}</div>
+        </div>
+      `).join('');
+    }
+
+    function setTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      document.getElementById('btnDark').classList.toggle('active', theme === 'dark');
+      document.getElementById('btnLight').classList.toggle('active', theme === 'light');
+      renderBadges();
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+    }
+
+    function copyHex(hex, name) {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(hex).catch(() => {});
+      }
+      showToast(`Copiado: ${hex} (${name})`);
+    }
+
+    let tabularOn = true;
+    function toggleTabular() {
+      tabularOn = !tabularOn;
+      document.getElementById('tabularToggleBtn').textContent = `tabular-nums: ${tabularOn ? 'ON' : 'OFF'}`;
+      document.querySelectorAll('[data-tab]').forEach(el => {
+        el.classList.toggle('tabular', tabularOn);
+        el.classList.toggle('tabular-off', !tabularOn);
+      });
+    }
+
+    function toggleBlock(btn) {
+      btn.classList.toggle('checked');
+      btn.closest('.time-block').classList.toggle('done');
+    }
+
+    function toggleRoutine(row) {
+      const checked = row.classList.toggle('checked');
+      row.querySelector('.check-btn').classList.toggle('checked', checked);
+      const base = parseInt(row.getAttribute('data-streak'), 10);
+      const valEl = row.querySelector('.streak-val');
+      // First row starts checked at base; others increment when checked
+      const initialChecked = row === row.parentElement.querySelectorAll('.routine-row')[0];
+      if (initialChecked) {
+        valEl.textContent = checked ? base : base - 1;
+      } else {
+        valEl.textContent = checked ? base + 1 : base;
+      }
+      const rows = row.parentElement.querySelectorAll('.routine-row');
+      const done = row.parentElement.querySelectorAll('.routine-row.checked').length;
+      document.getElementById('routineCounter').textContent = `${done}/${rows.length}`;
+    }
+
+    function filterPreview(scope, btn) {
+      btn.parentElement.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('#previewTimeline .time-block').forEach(item => {
+        const itemScope = item.getAttribute('data-scope');
+        item.style.display = (scope === 'all' || itemScope === scope) ? 'flex' : 'none';
+      });
+    }
+
+    renderSwatches('brandSwatches', BRAND_SWATCHES);
+    renderSwatches('darkSwatches', DARK_SWATCHES);
+    renderSwatches('lightSwatches', LIGHT_SWATCHES);
+    renderBadges();
+  </script>
+</body>
+</html>

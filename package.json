@@ -1,0 +1,23 @@
+{
+  "name": "iris",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev --workspace=@iris/api",
+    "dev:mobile": "npm run start --workspace=@iris/mobile",
+    "build": "npm run build --workspace=@iris/shared && npm run build --workspace=@iris/api",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
+    "db:generate": "npm run db:generate --workspace=@iris/api",
+    "db:migrate": "npm run db:migrate --workspace=@iris/api"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
