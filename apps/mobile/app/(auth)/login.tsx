@@ -4,14 +4,16 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Sparkles } from 'lucide-react-native';
+import { Eye, EyeOff } from 'lucide-react-native';
 import { useAuth } from '@/context/AuthContext';
+import { IrisLogo } from '@/components/IrisLogo';
 import { colors, hexToRgba, radii } from '@/theme/colors';
 
 export default function LoginScreen() {
@@ -20,6 +22,7 @@ export default function LoginScreen() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -51,105 +54,122 @@ export default function LoginScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView
-        style={styles.inner}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 24}
       >
-        <View style={styles.brandBlock}>
-          <View style={styles.logoBadge}>
-            <Sparkles size={28} color={colors.primary} strokeWidth={2} />
-          </View>
-          <Text style={styles.brandTitle}>Íris</Text>
-          <Text style={styles.brandSubtitle}>
-            Calendário, blocos de tempo e rotina · Ecossistema Olimpo
-          </Text>
-        </View>
-
-        <View style={styles.card}>
-          <View style={styles.modeRow}>
-            <Pressable
-              style={[styles.modeTab, mode === 'login' && styles.modeTabActive]}
-              onPress={() => {
-                setMode('login');
-                setError(null);
-              }}
-            >
-              <Text style={[styles.modeText, mode === 'login' && styles.modeTextActive]}>
-                Entrar
-              </Text>
-            </Pressable>
-            <Pressable
-              style={[styles.modeTab, mode === 'register' && styles.modeTabActive]}
-              onPress={() => {
-                setMode('register');
-                setError(null);
-              }}
-            >
-              <Text style={[styles.modeText, mode === 'register' && styles.modeTextActive]}>
-                Criar conta
-              </Text>
-            </Pressable>
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.brandBlock}>
+            <View style={styles.logoWrap}>
+              <IrisLogo size={72} />
+            </View>
+            <Text style={styles.brandTitle}>Íris</Text>
+            <Text style={styles.brandSubtitle}>Calendário, blocos de tempo e rotina</Text>
           </View>
 
-          {mode === 'register' && (
+          <View style={styles.card}>
+            <View style={styles.modeRow}>
+              <Pressable
+                style={[styles.modeTab, mode === 'login' && styles.modeTabActive]}
+                onPress={() => {
+                  setMode('login');
+                  setError(null);
+                }}
+              >
+                <Text style={[styles.modeText, mode === 'login' && styles.modeTextActive]}>
+                  Entrar
+                </Text>
+              </Pressable>
+              <Pressable
+                style={[styles.modeTab, mode === 'register' && styles.modeTabActive]}
+                onPress={() => {
+                  setMode('register');
+                  setError(null);
+                }}
+              >
+                <Text style={[styles.modeText, mode === 'register' && styles.modeTextActive]}>
+                  Criar conta
+                </Text>
+              </Pressable>
+            </View>
+
+            {mode === 'register' && (
+              <View style={styles.field}>
+                <Text style={styles.label}>Nome</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Seu nome"
+                  placeholderTextColor={colors.textSecondary}
+                  value={name}
+                  onChangeText={setName}
+                  autoCapitalize="words"
+                />
+              </View>
+            )}
+
             <View style={styles.field}>
-              <Text style={styles.label}>Nome</Text>
+              <Text style={styles.label}>E-mail</Text>
               <TextInput
                 style={styles.input}
-                placeholder="Seu nome"
+                placeholder="voce@email.com"
                 placeholderTextColor={colors.textSecondary}
-                value={name}
-                onChangeText={setName}
-                autoCapitalize="words"
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
               />
             </View>
-          )}
 
-          <View style={styles.field}>
-            <Text style={styles.label}>E-mail</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="voce@email.com"
-              placeholderTextColor={colors.textSecondary}
-              value={email}
-              onChangeText={setEmail}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
+            <View style={styles.field}>
+              <Text style={styles.label}>Senha</Text>
+              <View style={styles.passwordWrap}>
+                <TextInput
+                  style={styles.passwordInput}
+                  placeholder="Sua senha"
+                  placeholderTextColor={colors.textSecondary}
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry={!showPassword}
+                  autoCapitalize="none"
+                />
+                <Pressable
+                  style={styles.eyeBtn}
+                  onPress={() => setShowPassword((prev) => !prev)}
+                  hitSlop={8}
+                >
+                  {showPassword ? (
+                    <EyeOff size={20} color={colors.textSecondary} strokeWidth={2} />
+                  ) : (
+                    <Eye size={20} color={colors.textSecondary} strokeWidth={2} />
+                  )}
+                </Pressable>
+              </View>
+            </View>
+
+            {error && <Text style={styles.errorText}>{error}</Text>}
+
+            <Pressable
+              style={[styles.primaryButton, submitting && styles.buttonDisabled]}
+              onPress={handleSubmit}
+              disabled={submitting}
+            >
+              {submitting ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <Text style={styles.primaryButtonText}>
+                  {mode === 'login' ? 'Entrar no Íris' : 'Criar conta'}
+                </Text>
+              )}
+            </Pressable>
+
+            <Text style={styles.hint}>Compatível com sua conta Olimpo / Héstia.</Text>
           </View>
-
-          <View style={styles.field}>
-            <Text style={styles.label}>Senha</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Sua senha"
-              placeholderTextColor={colors.textSecondary}
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-            />
-          </View>
-
-          {error && <Text style={styles.errorText}>{error}</Text>}
-
-          <Pressable
-            style={[styles.primaryButton, submitting && styles.buttonDisabled]}
-            onPress={handleSubmit}
-            disabled={submitting}
-          >
-            {submitting ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={styles.primaryButtonText}>
-                {mode === 'login' ? 'Entrar no Íris' : 'Criar conta'}
-              </Text>
-            )}
-          </Pressable>
-
-          <Text style={styles.hint}>
-            Compatível com sua conta do ecossistema Olimpo / Héstia.
-          </Text>
-        </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -160,24 +180,20 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-  inner: {
+  flex: {
     flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
     justifyContent: 'center',
     paddingHorizontal: 20,
+    paddingVertical: 32,
   },
   brandBlock: {
     alignItems: 'center',
-    marginBottom: 28,
+    marginBottom: 26,
   },
-  logoBadge: {
-    width: 60,
-    height: 60,
-    borderRadius: radii.lg,
-    backgroundColor: hexToRgba(colors.primary, 0.15),
-    borderWidth: 1,
-    borderColor: hexToRgba(colors.primary, 0.3),
-    alignItems: 'center',
-    justifyContent: 'center',
+  logoWrap: {
     marginBottom: 14,
   },
   brandTitle: {
@@ -241,6 +257,25 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     color: colors.textPrimary,
     fontSize: 15,
+  },
+  passwordWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.elevated,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+  },
+  passwordInput: {
+    flex: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    color: colors.textPrimary,
+    fontSize: 15,
+  },
+  eyeBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 12,
   },
   errorText: {
     color: colors.danger,

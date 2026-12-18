@@ -169,26 +169,39 @@ export default function CalendarScreen() {
             <Text style={styles.emptyText}>Nenhum bloco ou evento neste dia.</Text>
           </View>
         ) : (
-          selectedItems.map((item) => (
-            <View key={item.occurrenceId} style={styles.itemCard}>
-              <IconBadge icon={item.category?.icon} color={item.category?.color} size="sm" />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.itemTitle}>{item.title}</Text>
-                <Text style={styles.itemMeta}>
-                  {item.allDay
-                    ? 'Dia todo'
-                    : `${new Date(item.startAt).toLocaleTimeString('pt-BR', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })} – ${new Date(item.endAt).toLocaleTimeString('pt-BR', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}`}{' '}
-                  · {item.scope === 'SHARED' ? 'Casa' : 'Pessoal'}
-                </Text>
+          selectedItems.map((item) => {
+            const isHestia = item.source === 'HESTIA';
+            return (
+              <View
+                key={item.occurrenceId}
+                style={[styles.itemCard, isHestia && styles.hestiaItemCard]}
+              >
+                <IconBadge
+                  icon={isHestia ? 'receipt' : item.category?.icon}
+                  color={isHestia ? '#DC2626' : item.category?.color}
+                  size="sm"
+                />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.itemTitle}>{item.title}</Text>
+                  <Text style={[styles.itemMeta, isHestia && { color: '#F87171' }]}>
+                    {isHestia
+                      ? `Héstia · ${item.status === 'COMPLETED' ? 'Conta paga' : 'Vencimento'}`
+                      : `${
+                          item.allDay
+                            ? 'Dia todo'
+                            : `${new Date(item.startAt).toLocaleTimeString('pt-BR', {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })} – ${new Date(item.endAt).toLocaleTimeString('pt-BR', {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}`
+                        } · ${item.scope === 'SHARED' ? 'Casa' : 'Pessoal'}`}
+                  </Text>
+                </View>
               </View>
-            </View>
-          ))
+            );
+          })
         )}
       </ScrollView>
     </SafeAreaView>
@@ -290,6 +303,10 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     padding: 12,
     marginBottom: 8,
+  },
+  hestiaItemCard: {
+    borderColor: 'rgba(220, 38, 38, 0.45)',
+    backgroundColor: 'rgba(220, 38, 38, 0.08)',
   },
   itemTitle: { fontSize: 15, fontWeight: '600', color: colors.textPrimary },
   itemMeta: {

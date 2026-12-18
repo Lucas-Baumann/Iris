@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -11,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import {
   addDaysLocalDate,
   getTodayLocalDateInTimezone,
@@ -19,6 +22,7 @@ import {
 } from '@iris/shared';
 import {
   AlertTriangle,
+  Calendar,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -39,6 +43,8 @@ import { useAuth } from '@/context/AuthContext';
 import { IconBadge } from '@/components/IconBadge';
 import { colors, hexToRgba, radii } from '@/theme/colors';
 
+const HESTIA_CRIMSON = '#DC2626';
+
 const PERIOD_LABELS: Record<DayPeriod, string> = {
   MORNING: 'Manhã',
   AFTERNOON: 'Tarde',
@@ -48,9 +54,52 @@ const PERIOD_LABELS: Record<DayPeriod, string> = {
 
 const PERIOD_ORDER: DayPeriod[] = ['MORNING', 'AFTERNOON', 'EVENING', 'ANYTIME'];
 
+const WEEKDAY_CHIPS = [
+  { day: 0, label: 'D' },
+  { day: 1, label: 'S' },
+  { day: 2, label: 'T' },
+  { day: 3, label: 'Q' },
+  { day: 4, label: 'Q' },
+  { day: 5, label: 'S' },
+  { day: 6, label: 'S' },
+];
+
+type PickerTarget =
+  | null
+  | 'blockDate'
+  | 'blockStart'
+  | 'blockEnd'
+  | 'routineTime'
+  | 'routineUntil';
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
 function formatTime(iso: string): string {
   const d = new Date(iso);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+function dateToLocalYYYYMMDD(d: Date): string {
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+function localYYYYMMDDToDate(s: string): Date {
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(y ?? 2026, (m ?? 1) - 1, d ?? 1, 12, 0, 0);
+}
+
+function hhmmToDate(hhmm: string): Date {
+  const [h, m] = hhmm.split(':').map(Number);
+  const d = new Date();
+  d.setHours(h ?? 9, m ?? 0, 0, 0);
+  return d;
+}
+
+function formatDateBr(localDate: string): string {
+  const [y, m, d] = localDate.split('-');
+  return `${d}/${m}/${y}`;
 }
 
 function addMinutesToHHmm(hhmm: string, minutes: number): string {
@@ -58,7 +107,7 @@ function addMinutesToHHmm(hhmm: string, minutes: number): string {
   const total = Number(hStr) * 60 + Number(mStr) + minutes;
   const h = Math.floor((total % 1440) / 60);
   const m = total % 60;
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  return `${pad2(h)}:${pad2(m)}`;
 }
 
 function formatReadableDate(localDate: string): string {
@@ -91,10 +140,23 @@ export default function TodayScreen() {
   const [createType, setCreateType] = useState<'BLOCK' | 'ROUTINE'>('BLOCK');
   const [createScope, setCreateScope] = useState<ItemScope>('PERSONAL');
   const [title, setTitle] = useState('');
+
+  // Block / Event fields
+  const [blockDate, setBlockDate] = useState(todayStr);
   const [startHHmm, setStartHHmm] = useState('09:00');
   const [endHHmm, setEndHHmm] = useState('10:00');
+
+  // Routine fields
   const [period, setPeriod] = useState<DayPeriod>('MORNING');
-  const [routineTime, setRoutineTime] = useState('');
+  const [routineTime, setRoutineTime] = useState<string | null>(null);
+  const [routineRecurrence, setRoutineRecurrence] = useState<'DAILY' | 'WEEKDAYS' | 'WEEKLY'>(
+    'DAILY',
+  );
+  const [routineDaysOfWeek, setRoutineDaysOfWeek] = useState<number[]>([1, 3, 5]);
+  const [routineUntil, setRoutineUntil] = useState<string | null>(null);
+
+  // Native Date/Time picker state
+  const [activePicker, setActivePicker] = useState<PickerTarget>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -158,7 +220,55 @@ export default function TodayScreen() {
     return map;
   }, [data]);
 
+  function openCreateModal() {
+    setBlockDate(selectedDate);
+    setFormError(null);
+    setModalOpen(true);
+  }
+
+  function toggleWeekday(day: number) {
+    setRoutineDaysOfWeek((prev) =>
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day].sort((a, b) => a - b),
+    );
+  }
+
+  function handlePickerChange(event: DateTimePickerEvent, chosenDate?: Date) {
+    const target = activePicker;
+    if (Platform.OS === 'android') {
+      setActivePicker(null);
+    }
+    if (event.type === 'dismissed' || !chosenDate || !target) return;
+
+    if (target === 'blockDate') {
+      setBlockDate(dateToLocalYYYYMMDD(chosenDate));
+    } else if (target === 'blockStart') {
+      const hhmm = `${pad2(chosenDate.getHours())}:${pad2(chosenDate.getMinutes())}`;
+      setStartHHmm(hhmm);
+      if (hhmm >= endHHmm) {
+        setEndHHmm(addMinutesToHHmm(hhmm, 60));
+      }
+    } else if (target === 'blockEnd') {
+      setEndHHmm(`${pad2(chosenDate.getHours())}:${pad2(chosenDate.getMinutes())}`);
+    } else if (target === 'routineTime') {
+      setRoutineTime(`${pad2(chosenDate.getHours())}:${pad2(chosenDate.getMinutes())}`);
+    } else if (target === 'routineUntil') {
+      setRoutineUntil(dateToLocalYYYYMMDD(chosenDate));
+    }
+  }
+
+  function getPickerValue(): Date {
+    if (activePicker === 'blockDate') return localYYYYMMDDToDate(blockDate);
+    if (activePicker === 'blockStart') return hhmmToDate(startHHmm);
+    if (activePicker === 'blockEnd') return hhmmToDate(endHHmm);
+    if (activePicker === 'routineTime') return hhmmToDate(routineTime || '07:30');
+    if (activePicker === 'routineUntil') {
+      return localYYYYMMDDToDate(routineUntil || addDaysLocalDate(todayStr, 30));
+    }
+    return new Date();
+  }
+
   async function toggleCalendarItem(item: TimelineItem) {
+    if (item.source === 'HESTIA') return;
     const nextStatus = item.status === 'COMPLETED' ? 'PENDING' : 'COMPLETED';
     await api.upsertCalendarItemOverride(item.calendarItemId, {
       occurrenceDate: item.occurrenceDate,
@@ -184,12 +294,16 @@ export default function TodayScreen() {
       setFormError('Informe um título.');
       return;
     }
+    if (createType === 'ROUTINE' && routineRecurrence === 'WEEKLY' && routineDaysOfWeek.length === 0) {
+      setFormError('Selecione pelo menos 1 dia da semana.');
+      return;
+    }
 
     setSaving(true);
     try {
       if (createType === 'BLOCK') {
-        const startAt = new Date(`${selectedDate}T${startHHmm}:00`).toISOString();
-        const endAt = new Date(`${selectedDate}T${endHHmm}:00`).toISOString();
+        const startAt = new Date(`${blockDate}T${startHHmm}:00`).toISOString();
+        const endAt = new Date(`${blockDate}T${endHHmm}:00`).toISOString();
         await api.createCalendarItem({
           scope: createScope,
           kind: 'TIME_BLOCK',
@@ -203,14 +317,19 @@ export default function TodayScreen() {
           scope: createScope,
           title: title.trim(),
           period,
-          scheduledTime: routineTime.trim() ? routineTime.trim() : null,
-          durationMinutes: routineTime.trim() ? 30 : null,
-          recurrenceType: 'DAILY',
+          scheduledTime: routineTime,
+          durationMinutes: routineTime ? 30 : null,
+          recurrenceType: routineRecurrence,
+          recurrenceDaysOfWeek: routineRecurrence === 'WEEKLY' ? routineDaysOfWeek : [],
+          recurrenceUntil: routineUntil
+            ? new Date(`${routineUntil}T23:59:59`).toISOString()
+            : null,
         });
       }
 
       setTitle('');
-      setRoutineTime('');
+      setRoutineTime(null);
+      setRoutineUntil(null);
       setModalOpen(false);
       await loadTimeline(true);
     } catch (err) {
@@ -290,32 +409,45 @@ export default function TodayScreen() {
             />
           }
         >
-          {/* Dia todo */}
+          {/* Dia todo + Contas do Héstia */}
           {allDayItems.length > 0 && (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>DIA TODO</Text>
-              {allDayItems.map((item) => (
-                <Pressable
-                  key={item.occurrenceId}
-                  style={styles.card}
-                  onPress={() => toggleCalendarItem(item)}
-                >
-                  <IconBadge icon={item.category?.icon} color={item.category?.color} size="sm" />
-                  <View style={styles.cardBody}>
-                    <Text
-                      style={[
-                        styles.cardTitle,
-                        item.status === 'COMPLETED' && styles.completedText,
-                      ]}
-                    >
-                      {item.title}
-                    </Text>
-                    <Text style={styles.cardMeta}>
-                      {item.scope === 'SHARED' ? 'Casa' : 'Pessoal'} · Dia todo
-                    </Text>
-                  </View>
-                </Pressable>
-              ))}
+              <Text style={styles.sectionTitle}>DIA TODO & CONTAS</Text>
+              {allDayItems.map((item) => {
+                const isHestia = item.source === 'HESTIA';
+                const done = item.status === 'COMPLETED';
+                return (
+                  <Pressable
+                    key={item.occurrenceId}
+                    style={[styles.card, isHestia && styles.hestiaCard]}
+                    onPress={() => toggleCalendarItem(item)}
+                  >
+                    <IconBadge
+                      icon={isHestia ? 'receipt' : item.category?.icon}
+                      color={isHestia ? HESTIA_CRIMSON : item.category?.color}
+                      size="sm"
+                    />
+                    <View style={styles.cardBody}>
+                      <Text style={[styles.cardTitle, done && styles.completedText]}>
+                        {item.title}
+                      </Text>
+                      <View style={styles.metaRow}>
+                        {isHestia ? (
+                          <View style={styles.hestiaPill}>
+                            <Text style={styles.hestiaPillText}>
+                              Héstia · {done ? 'Paga' : 'Vence hoje'}
+                            </Text>
+                          </View>
+                        ) : (
+                          <Text style={styles.cardMeta}>
+                            {item.scope === 'SHARED' ? 'Casa' : 'Pessoal'} · Dia todo
+                          </Text>
+                        )}
+                      </View>
+                    </View>
+                  </Pressable>
+                );
+              })}
             </View>
           )}
 
@@ -507,13 +639,16 @@ export default function TodayScreen() {
       )}
 
       {/* Floating Add Button */}
-      <Pressable style={styles.fab} onPress={() => setModalOpen(true)}>
+      <Pressable style={styles.fab} onPress={openCreateModal}>
         <Plus size={24} color="#FFFFFF" strokeWidth={2.5} />
       </Pressable>
 
       {/* Quick Create Modal */}
       <Modal visible={modalOpen} transparent animationType="slide">
-        <View style={styles.modalBackdrop}>
+        <KeyboardAvoidingView
+          style={styles.modalBackdrop}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
           <View style={styles.modalSheet}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Novo item</Text>
@@ -522,139 +657,265 @@ export default function TodayScreen() {
               </Pressable>
             </View>
 
-            <View style={styles.segmentRow}>
-              <Pressable
-                style={[styles.segmentBtn, createType === 'BLOCK' && styles.segmentActive]}
-                onPress={() => setCreateType('BLOCK')}
-              >
-                <Text
-                  style={[styles.segmentText, createType === 'BLOCK' && styles.segmentTextActive]}
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
+              <View style={styles.segmentRow}>
+                <Pressable
+                  style={[styles.segmentBtn, createType === 'BLOCK' && styles.segmentActive]}
+                  onPress={() => setCreateType('BLOCK')}
                 >
-                  Bloco / Evento
-                </Text>
-              </Pressable>
-              <Pressable
-                style={[styles.segmentBtn, createType === 'ROUTINE' && styles.segmentActive]}
-                onPress={() => setCreateType('ROUTINE')}
-              >
-                <Text
-                  style={[
-                    styles.segmentText,
-                    createType === 'ROUTINE' && styles.segmentTextActive,
-                  ]}
+                  <Text
+                    style={[styles.segmentText, createType === 'BLOCK' && styles.segmentTextActive]}
+                  >
+                    Bloco / Evento
+                  </Text>
+                </Pressable>
+                <Pressable
+                  style={[styles.segmentBtn, createType === 'ROUTINE' && styles.segmentActive]}
+                  onPress={() => setCreateType('ROUTINE')}
                 >
-                  Rotina Diária
-                </Text>
-              </Pressable>
-            </View>
-
-            <TextInput
-              style={styles.input}
-              placeholder={
-                createType === 'BLOCK' ? 'Ex.: Deep Work no projeto' : 'Ex.: Treino / Ler 20 min'
-              }
-              placeholderTextColor={colors.textSecondary}
-              value={title}
-              onChangeText={setTitle}
-            />
-
-            {createType === 'BLOCK' ? (
-              <View style={styles.rowTwo}>
-                <View style={styles.flexOne}>
-                  <Text style={styles.inputLabel}>Início (HH:mm)</Text>
-                  <TextInput
-                    style={styles.input}
-                    value={startHHmm}
-                    onChangeText={setStartHHmm}
-                    placeholder="09:00"
-                    placeholderTextColor={colors.textSecondary}
-                  />
-                </View>
-                <View style={styles.flexOne}>
-                  <Text style={styles.inputLabel}>Fim (HH:mm)</Text>
-                  <TextInput
-                    style={styles.input}
-                    value={endHHmm}
-                    onChangeText={setEndHHmm}
-                    placeholder="10:00"
-                    placeholderTextColor={colors.textSecondary}
-                  />
-                </View>
+                  <Text
+                    style={[
+                      styles.segmentText,
+                      createType === 'ROUTINE' && styles.segmentTextActive,
+                    ]}
+                  >
+                    Rotina
+                  </Text>
+                </Pressable>
               </View>
-            ) : (
-              <>
-                <Text style={styles.inputLabel}>Período</Text>
-                <View style={styles.chipRow}>
-                  {PERIOD_ORDER.map((p) => (
+
+              <Text style={styles.inputLabel}>Título</Text>
+              <TextInput
+                style={styles.input}
+                placeholder={
+                  createType === 'BLOCK'
+                    ? 'Ex.: Consulta / Reunião / Deep Work'
+                    : 'Ex.: Tirar o lixo / Treino / Ler 20 min'
+                }
+                placeholderTextColor={colors.textSecondary}
+                value={title}
+                onChangeText={setTitle}
+              />
+
+              {createType === 'BLOCK' ? (
+                <>
+                  <Text style={styles.inputLabel}>Data</Text>
+                  <Pressable
+                    style={styles.pickerField}
+                    onPress={() => setActivePicker('blockDate')}
+                  >
+                    <Calendar size={17} color={colors.primary} strokeWidth={2} />
+                    <Text style={styles.pickerText}>{formatDateBr(blockDate)}</Text>
+                  </Pressable>
+
+                  <View style={styles.rowTwo}>
+                    <View style={styles.flexOne}>
+                      <Text style={styles.inputLabel}>Início</Text>
+                      <Pressable
+                        style={styles.pickerField}
+                        onPress={() => setActivePicker('blockStart')}
+                      >
+                        <Clock size={17} color={colors.primary} strokeWidth={2} />
+                        <Text style={styles.pickerText}>{startHHmm}</Text>
+                      </Pressable>
+                    </View>
+                    <View style={styles.flexOne}>
+                      <Text style={styles.inputLabel}>Fim</Text>
+                      <Pressable
+                        style={styles.pickerField}
+                        onPress={() => setActivePicker('blockEnd')}
+                      >
+                        <Clock size={17} color={colors.primary} strokeWidth={2} />
+                        <Text style={styles.pickerText}>{endHHmm}</Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                </>
+              ) : (
+                <>
+                  <Text style={styles.inputLabel}>Frequência</Text>
+                  <View style={styles.chipRow}>
+                    {(
+                      [
+                        { key: 'DAILY', label: 'Todos os dias' },
+                        { key: 'WEEKDAYS', label: 'Dias úteis' },
+                        { key: 'WEEKLY', label: 'Dias da semana' },
+                      ] as const
+                    ).map((opt) => (
+                      <Pressable
+                        key={opt.key}
+                        style={[
+                          styles.chip,
+                          routineRecurrence === opt.key && styles.chipActive,
+                        ]}
+                        onPress={() => setRoutineRecurrence(opt.key)}
+                      >
+                        <Text
+                          style={[
+                            styles.chipText,
+                            routineRecurrence === opt.key && styles.chipTextActive,
+                          ]}
+                        >
+                          {opt.label}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+
+                  {routineRecurrence === 'WEEKLY' && (
+                    <View style={styles.weekdayRow}>
+                      {WEEKDAY_CHIPS.map((w) => {
+                        const selected = routineDaysOfWeek.includes(w.day);
+                        return (
+                          <Pressable
+                            key={w.day}
+                            style={[styles.weekdayBtn, selected && styles.weekdayBtnActive]}
+                            onPress={() => toggleWeekday(w.day)}
+                          >
+                            <Text
+                              style={[
+                                styles.weekdayText,
+                                selected && styles.weekdayTextActive,
+                              ]}
+                            >
+                              {w.label}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  )}
+
+                  <Text style={styles.inputLabel}>Período do dia</Text>
+                  <View style={styles.chipRow}>
+                    {PERIOD_ORDER.map((p) => (
+                      <Pressable
+                        key={p}
+                        style={[styles.chip, period === p && styles.chipActive]}
+                        onPress={() => setPeriod(p)}
+                      >
+                        <Text style={[styles.chipText, period === p && styles.chipTextActive]}>
+                          {PERIOD_LABELS[p]}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+
+                  <Text style={styles.inputLabel}>Horário na grade (opcional)</Text>
+                  <View style={styles.pickerRow}>
                     <Pressable
-                      key={p}
-                      style={[styles.chip, period === p && styles.chipActive]}
-                      onPress={() => setPeriod(p)}
+                      style={[styles.pickerField, { flex: 1 }]}
+                      onPress={() => setActivePicker('routineTime')}
                     >
-                      <Text style={[styles.chipText, period === p && styles.chipTextActive]}>
-                        {PERIOD_LABELS[p]}
+                      <Clock size={17} color={colors.primary} strokeWidth={2} />
+                      <Text
+                        style={[
+                          styles.pickerText,
+                          !routineTime && { color: colors.textSecondary },
+                        ]}
+                      >
+                        {routineTime ? routineTime : 'Selecionar horário no relógio'}
                       </Text>
                     </Pressable>
-                  ))}
-                </View>
-                <Text style={styles.inputLabel}>
-                  Horário na grade (opcional, ex.: 07:30)
-                </Text>
-                <TextInput
-                  style={styles.input}
-                  value={routineTime}
-                  onChangeText={setRoutineTime}
-                  placeholder="Deixe vazio para só no painel"
-                  placeholderTextColor={colors.textSecondary}
-                />
-              </>
-            )}
+                    {routineTime && (
+                      <Pressable
+                        style={styles.clearBtn}
+                        onPress={() => setRoutineTime(null)}
+                      >
+                        <X size={16} color={colors.textSecondary} strokeWidth={2} />
+                      </Pressable>
+                    )}
+                  </View>
 
-            <Text style={styles.inputLabel}>Visibilidade</Text>
-            <View style={styles.segmentRow}>
-              <Pressable
-                style={[styles.segmentBtn, createScope === 'PERSONAL' && styles.segmentActive]}
-                onPress={() => setCreateScope('PERSONAL')}
-              >
-                <Text
-                  style={[
-                    styles.segmentText,
-                    createScope === 'PERSONAL' && styles.segmentTextActive,
-                  ]}
-                >
-                  Pessoal
-                </Text>
-              </Pressable>
-              <Pressable
-                style={[styles.segmentBtn, createScope === 'SHARED' && styles.segmentActive]}
-                onPress={() => setCreateScope('SHARED')}
-              >
-                <Text
-                  style={[
-                    styles.segmentText,
-                    createScope === 'SHARED' && styles.segmentTextActive,
-                  ]}
-                >
-                  Casa (Compartilhado)
-                </Text>
-              </Pressable>
-            </View>
-
-            {formError && <Text style={styles.errorText}>{formError}</Text>}
-
-            <Pressable
-              style={[styles.saveBtn, saving && { opacity: 0.6 }]}
-              onPress={handleQuickCreate}
-              disabled={saving}
-            >
-              {saving ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <Text style={styles.saveBtnText}>Salvar</Text>
+                  <Text style={styles.inputLabel}>Fim da rotina (opcional)</Text>
+                  <View style={styles.pickerRow}>
+                    <Pressable
+                      style={[styles.pickerField, { flex: 1 }]}
+                      onPress={() => setActivePicker('routineUntil')}
+                    >
+                      <Calendar size={17} color={colors.primary} strokeWidth={2} />
+                      <Text
+                        style={[
+                          styles.pickerText,
+                          !routineUntil && { color: colors.textSecondary },
+                        ]}
+                      >
+                        {routineUntil ? `Até ${formatDateBr(routineUntil)}` : 'Sem data final'}
+                      </Text>
+                    </Pressable>
+                    {routineUntil && (
+                      <Pressable
+                        style={styles.clearBtn}
+                        onPress={() => setRoutineUntil(null)}
+                      >
+                        <X size={16} color={colors.textSecondary} strokeWidth={2} />
+                      </Pressable>
+                    )}
+                  </View>
+                </>
               )}
-            </Pressable>
+
+              <Text style={styles.inputLabel}>Visibilidade</Text>
+              <View style={styles.segmentRow}>
+                <Pressable
+                  style={[styles.segmentBtn, createScope === 'PERSONAL' && styles.segmentActive]}
+                  onPress={() => setCreateScope('PERSONAL')}
+                >
+                  <Text
+                    style={[
+                      styles.segmentText,
+                      createScope === 'PERSONAL' && styles.segmentTextActive,
+                    ]}
+                  >
+                    Pessoal
+                  </Text>
+                </Pressable>
+                <Pressable
+                  style={[styles.segmentBtn, createScope === 'SHARED' && styles.segmentActive]}
+                  onPress={() => setCreateScope('SHARED')}
+                >
+                  <Text
+                    style={[
+                      styles.segmentText,
+                      createScope === 'SHARED' && styles.segmentTextActive,
+                    ]}
+                  >
+                    Casa (Compartilhado)
+                  </Text>
+                </Pressable>
+              </View>
+
+              {formError && <Text style={styles.errorText}>{formError}</Text>}
+
+              <Pressable
+                style={[styles.saveBtn, saving && { opacity: 0.6 }]}
+                onPress={handleQuickCreate}
+                disabled={saving}
+              >
+                {saving ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.saveBtnText}>Salvar</Text>
+                )}
+              </Pressable>
+            </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
+
+        {activePicker && (
+          <DateTimePicker
+            value={getPickerValue()}
+            mode={
+              activePicker === 'blockDate' || activePicker === 'routineUntil' ? 'date' : 'time'
+            }
+            is24Hour
+            display="default"
+            onChange={handlePickerChange}
+          />
+        )}
       </Modal>
     </SafeAreaView>
   );
@@ -754,6 +1015,24 @@ const styles = StyleSheet.create({
   conflictBorder: {
     borderColor: hexToRgba(colors.danger, 0.6),
   },
+  hestiaCard: {
+    borderColor: hexToRgba(HESTIA_CRIMSON, 0.45),
+    backgroundColor: hexToRgba(HESTIA_CRIMSON, 0.08),
+  },
+  hestiaPill: {
+    backgroundColor: hexToRgba(HESTIA_CRIMSON, 0.18),
+    borderWidth: 1,
+    borderColor: hexToRgba(HESTIA_CRIMSON, 0.35),
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: radii.full,
+    marginTop: 2,
+  },
+  hestiaPillText: {
+    color: '#F87171',
+    fontSize: 11,
+    fontWeight: '600',
+  },
   timeCol: { width: 46, alignItems: 'flex-end' },
   timeStart: {
     fontSize: 13,
@@ -850,19 +1129,20 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalSheet: {
+    maxHeight: '88%',
     backgroundColor: colors.surface,
     borderTopLeftRadius: radii.xl,
     borderTopRightRadius: radii.xl,
     borderTopWidth: 1,
     borderColor: colors.border,
     padding: 20,
-    paddingBottom: 32,
+    paddingBottom: 28,
   },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 14,
   },
   modalTitle: { fontSize: 18, fontWeight: '700', color: colors.textPrimary },
   segmentRow: {
@@ -899,6 +1179,41 @@ const styles = StyleSheet.create({
     fontSize: 15,
     marginBottom: 12,
   },
+  pickerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 12,
+  },
+  pickerField: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: colors.elevated,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginBottom: 12,
+  },
+  pickerText: {
+    color: colors.textPrimary,
+    fontSize: 15,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
+  clearBtn: {
+    width: 42,
+    height: 44,
+    marginBottom: 12,
+    borderRadius: radii.md,
+    backgroundColor: colors.elevated,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   rowTwo: { flexDirection: 'row', gap: 10 },
   flexOne: { flex: 1 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
@@ -916,6 +1231,28 @@ const styles = StyleSheet.create({
   },
   chipText: { fontSize: 12, color: colors.textSecondary, fontWeight: '600' },
   chipTextActive: { color: colors.primary },
+  weekdayRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+    gap: 6,
+  },
+  weekdayBtn: {
+    flex: 1,
+    height: 38,
+    borderRadius: radii.md,
+    backgroundColor: colors.elevated,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  weekdayBtnActive: {
+    backgroundColor: hexToRgba(colors.primary, 0.2),
+    borderColor: colors.primary,
+  },
+  weekdayText: { fontSize: 13, fontWeight: '700', color: colors.textSecondary },
+  weekdayTextActive: { color: colors.primary },
   errorText: { color: colors.danger, fontSize: 13, marginBottom: 10 },
   saveBtn: {
     backgroundColor: colors.primary,

@@ -269,6 +269,7 @@ export const api = {
     completionMode?: RoutineCompletionMode;
     recurrenceType: Exclude<RecurrenceType, 'NONE'>;
     recurrenceDaysOfWeek?: number[];
+    recurrenceUntil?: string | null;
     reminderMinutesBefore?: number | null;
   }) =>
     request<{ routine: unknown }>('/iris/routines', {
