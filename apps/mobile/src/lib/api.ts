@@ -147,7 +147,11 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const message =
-      typeof data?.error === 'string' ? data.error : `Erro na requisição (${res.status})`;
+      typeof data?.message === 'string' && data.message.trim().length > 0
+        ? data.message
+        : typeof data?.error === 'string'
+          ? data.error
+          : `Erro na requisição (${res.status})`;
     throw new Error(message);
   }
 
