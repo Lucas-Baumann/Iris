@@ -17,7 +17,7 @@ import { IrisLogo } from '@/components/IrisLogo';
 import { colors, hexToRgba, radii } from '@/theme/colors';
 
 export default function LoginScreen() {
-  const { signIn, signUp, verifyEmailCode, resendVerificationCode } = useAuth();
+  const { signIn, signUp, verifyEmailCode, resendVerificationCode, enterDemoMode } = useAuth();
   const [mode, setMode] = useState<'login' | 'register' | 'verify'>('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -278,6 +278,10 @@ export default function LoginScreen() {
                   )}
                 </Pressable>
 
+                <Pressable style={styles.demoBtn} onPress={enterDemoMode}>
+                  <Text style={styles.demoBtnText}>Explorar Modo Demo</Text>
+                </Pressable>
+
                 <Text style={styles.hint}>Compatível com sua conta Olimpo / Héstia.</Text>
               </>
             )}
@@ -420,6 +424,16 @@ const styles = StyleSheet.create({
   },
   buttonDisabled: { opacity: 0.6 },
   primaryButtonText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  demoBtn: {
+    marginTop: 10,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.elevated,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  demoBtnText: { color: colors.textSecondary, fontSize: 13, fontWeight: '600' },
   hint: {
     marginTop: 14,
     fontSize: 12,

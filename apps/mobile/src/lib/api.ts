@@ -8,13 +8,25 @@ import type {
   RoutineCompletionMode,
 } from '@iris/shared';
 
+import {
+  DEMO_CATEGORIES,
+  DEMO_HOUSEHOLD,
+  DEMO_USER,
+  demoStore,
+} from './demo-data';
+
 const DEFAULT_API_URL =
   process.env.EXPO_PUBLIC_API_URL || 'https://hestia-api-mbgp.onrender.com';
 
 let authToken: string | null = null;
+let demoModeEnabled = process.env.EXPO_PUBLIC_DEMO_ONLY === 'true';
 
 export function setApiToken(token: string | null) {
   authToken = token;
+}
+
+export function setApiDemoMode(enabled: boolean) {
+  demoModeEnabled = enabled;
 }
 
 export interface ApiUser {
@@ -200,6 +212,7 @@ export const api = {
     ),
 
   me: async () => {
+    if (demoModeEnabled) return { user: DEMO_USER };
     const raw = await request<ApiUser & { user?: ApiUser }>('/auth/me');
     const user: ApiUser = raw.user ?? {
       id: raw.id,
@@ -213,6 +226,7 @@ export const api = {
 
   // Household (Héstia / Olimpo unificado)
   getCurrentHousehold: async () => {
+    if (demoModeEnabled) return { household: DEMO_HOUSEHOLD };
     try {
       const raw = await request<ApiHousehold & { household?: ApiHousehold | null }>(
         '/households/current',
@@ -228,6 +242,7 @@ export const api = {
   },
 
   createHousehold: async (name: string) => {
+    if (demoModeEnabled) return { household: DEMO_HOUSEHOLD };
     const raw = await request<ApiHousehold & { household?: ApiHousehold }>('/households', {
       method: 'POST',
       body: JSON.stringify({ name }),
@@ -235,20 +250,27 @@ export const api = {
     return { household: raw.household ?? raw };
   },
 
-  joinHousehold: (inviteCode: string) =>
-    request<{ household: ApiHousehold }>('/households/join', {
+  joinHousehold: (inviteCode: string) => {
+    if (demoModeEnabled) return Promise.resolve({ household: DEMO_HOUSEHOLD });
+    return request<{ household: ApiHousehold }>('/households/join', {
       method: 'POST',
       body: JSON.stringify({ inviteCode }),
-    }),
+    });
+  },
 
   // Categories (Módulo /iris/*)
-  listCategories: () => request<{ categories: ApiCategory[] }>('/iris/categories'),
+  listCategories: () => {
+    if (demoModeEnabled) return Promise.resolve({ categories: DEMO_CATEGORIES });
+    return request<{ categories: ApiCategory[] }>('/iris/categories');
+  },
 
   // Timeline (Módulo /iris/*)
-  getTimeline: (from: string, to: string, scope: 'ALL' | 'PERSONAL' | 'SHARED' = 'ALL') =>
-    request<TimelineResponse>(
+  getTimeline: (from: string, to: string, scope: 'ALL' | 'PERSONAL' | 'SHARED' = 'ALL') => {
+    if (demoModeEnabled) return Promise.resolve(demoStore.getTimeline(from, to, scope));
+    return request<TimelineResponse>(
       `/iris/timeline?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&scope=${scope}`,
-    ),
+    );
+  },
 
   // Calendar items (Módulo /iris/*)
   createCalendarItem: (payload: {
@@ -265,11 +287,19 @@ export const api = {
     recurrenceDaysOfWeek?: number[];
     recurrenceUntil?: string | null;
     reminderMinutesBefore?: number | null;
-  }) =>
-    request<{ item: unknown }>('/iris/calendar-items', {
+  }) => {
+    if (demoModeEnabled) {
+      try {
+        return Promise.resolve(demoStore.createCalendarItem(payload));
+      } catch (err) {
+        return Promise.reject(err);
+      }
+    }
+    return request<{ item: unknown }>('/iris/calendar-items', {
       method: 'POST',
       body: JSON.stringify(payload),
-    }),
+    });
+  },
 
   updateCalendarItem: (
     calendarItemId: string,
@@ -283,16 +313,29 @@ export const api = {
       recurrenceUntil?: string | null;
       reminderMinutesBefore?: number | null;
     },
-  ) =>
-    request<{ item: unknown }>(`/iris/calendar-items/${calendarItemId}`, {
+  ) => {
+    if (demoModeEnabled) {
+      try {
+        return Promise.resolve(demoStore.updateCalendarItem(calendarItemId, payload));
+      } catch (err) {
+        return Promise.reject(err);
+      }
+    }
+    return request<{ item: unknown }>(`/iris/calendar-items/${calendarItemId}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
-    }),
+    });
+  },
 
-  deleteCalendarItem: (calendarItemId: string) =>
-    request<void>(`/iris/calendar-items/${calendarItemId}`, {
+  deleteCalendarItem: (calendarItemId: string) => {
+    if (demoModeEnabled) {
+      demoStore.deleteCalendarItem(calendarItemId);
+      return Promise.resolve(undefined);
+    }
+    return request<void>(`/iris/calendar-items/${calendarItemId}`, {
       method: 'DELETE',
-    }),
+    });
+  },
 
   upsertCalendarItemOverride: (
     calendarItemId: string,
@@ -301,11 +344,17 @@ export const api = {
       status?: CalendarItemStatus | null;
       isCancelled?: boolean;
     },
-  ) =>
-    request<{ override: unknown }>(`/iris/calendar-items/${calendarItemId}/overrides`, {
+  ) => {
+    if (demoModeEnabled) {
+      return Promise.resolve(
+        demoStore.toggleBlockOccurrence(calendarItemId, payload.occurrenceDate, payload.status),
+      );
+    }
+    return request<{ override: unknown }>(`/iris/calendar-items/${calendarItemId}/overrides`, {
       method: 'POST',
       body: JSON.stringify(payload),
-    }),
+    });
+  },
 
   // Routines (Módulo /iris/*)
   createRoutine: (payload: {
@@ -320,11 +369,13 @@ export const api = {
     recurrenceDaysOfWeek?: number[];
     recurrenceUntil?: string | null;
     reminderMinutesBefore?: number | null;
-  }) =>
-    request<{ routine: unknown }>('/iris/routines', {
+  }) => {
+    if (demoModeEnabled) return Promise.resolve(demoStore.createRoutine(payload));
+    return request<{ routine: unknown }>('/iris/routines', {
       method: 'POST',
       body: JSON.stringify(payload),
-    }),
+    });
+  },
 
   updateRoutine: (
     routineId: string,
@@ -341,25 +392,37 @@ export const api = {
       reminderMinutesBefore?: number | null;
       active?: boolean;
     },
-  ) =>
-    request<{ routine: unknown }>(`/iris/routines/${routineId}`, {
+  ) => {
+    if (demoModeEnabled) return Promise.resolve(demoStore.updateRoutine(routineId, payload));
+    return request<{ routine: unknown }>(`/iris/routines/${routineId}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
-    }),
+    });
+  },
 
-  deleteRoutine: (routineId: string) =>
-    request<void>(`/iris/routines/${routineId}`, {
+  deleteRoutine: (routineId: string) => {
+    if (demoModeEnabled) {
+      demoStore.deleteRoutine(routineId);
+      return Promise.resolve(undefined);
+    }
+    return request<void>(`/iris/routines/${routineId}`, {
       method: 'DELETE',
-    }),
+    });
+  },
 
-  checkinRoutine: (routineId: string, localDate: string, status: CheckinStatus | null) =>
-    request<{ checkin: unknown }>(`/iris/routines/${routineId}/checkin`, {
+  checkinRoutine: (routineId: string, localDate: string, status: CheckinStatus | null) => {
+    if (demoModeEnabled)
+      return Promise.resolve(demoStore.checkinRoutine(routineId, localDate, status));
+    return request<{ checkin: unknown }>(`/iris/routines/${routineId}/checkin`, {
       method: 'POST',
       body: JSON.stringify({ localDate, status }),
-    }),
+    });
+  },
 
-  getRoutineStats: (days = 30) =>
-    request<{ todayLocalDate: string; windowDays: number; stats: RoutineStat[] }>(
+  getRoutineStats: (days = 30) => {
+    if (demoModeEnabled) return Promise.resolve(demoStore.getRoutineStats(days));
+    return request<{ todayLocalDate: string; windowDays: number; stats: RoutineStat[] }>(
       `/iris/routines/stats?days=${days}`,
-    ),
+    );
+  },
 };

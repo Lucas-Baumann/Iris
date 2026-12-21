@@ -15,7 +15,7 @@ import { useAuth } from '@/context/AuthContext';
 import { colors, hexToRgba, radii } from '@/theme/colors';
 
 export default function ProfileScreen() {
-  const { user, signOut } = useAuth();
+  const { user, signOut, isDemo, isDemoOnlyBuild } = useAuth();
   const [household, setHousehold] = useState<ApiHousehold | null>(null);
   const [loading, setLoading] = useState(true);
   const [houseName, setHouseName] = useState('');
@@ -82,7 +82,11 @@ export default function ProfileScreen() {
             <View style={styles.olimpoBadge}>
               <ShieldCheck size={14} color={colors.primary} strokeWidth={2} />
               <Text style={styles.olimpoBadgeText}>
-                {user?.olimpoUserId ? 'Conta Olimpo / Héstia vinculada' : 'Conta Íris'}
+                {isDemo
+                  ? 'Modo Demo · Sincronizado com Héstia Demo'
+                  : user?.olimpoUserId
+                    ? 'Conta Olimpo / Héstia vinculada'
+                    : 'Conta Íris'}
               </Text>
             </View>
           </View>
@@ -168,10 +172,14 @@ export default function ProfileScreen() {
           </View>
         )}
 
-        <Pressable style={styles.logoutBtn} onPress={signOut}>
-          <LogOut size={18} color={colors.danger} strokeWidth={2} />
-          <Text style={styles.logoutText}>Sair da conta</Text>
-        </Pressable>
+        {!isDemoOnlyBuild && (
+          <Pressable style={styles.logoutBtn} onPress={signOut}>
+            <LogOut size={18} color={colors.danger} strokeWidth={2} />
+            <Text style={styles.logoutText}>
+              {isDemo ? 'Sair do Modo Demo' : 'Sair da conta'}
+            </Text>
+          </Pressable>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
