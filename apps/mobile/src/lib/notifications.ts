@@ -1,5 +1,6 @@
 import * as Notifications from 'expo-notifications';
-import type { TimelineItem, TimelineRoutine } from './api';
+import { addDaysLocalDate } from '@iris/shared';
+import { api, type TimelineItem, type TimelineRoutine } from './api';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -103,5 +104,15 @@ export async function syncLocalReminders(
     }
   } catch {
     // Falha silenciosa em ambientes sem suporte a notificações
+  }
+}
+
+export async function syncNext7DaysReminders(todayStr: string): Promise<void> {
+  try {
+    const toDate = addDaysLocalDate(todayStr, 6);
+    const res = await api.getTimeline(todayStr, toDate, 'ALL');
+    await syncLocalReminders(res.items, res.routines);
+  } catch {
+    // Falha silenciosa em background
   }
 }

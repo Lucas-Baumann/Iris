@@ -49,7 +49,7 @@ import {
   type TimelineResponse,
   type TimelineRoutine,
 } from '@/lib/api';
-import { syncLocalReminders } from '@/lib/notifications';
+import { syncNext7DaysReminders } from '@/lib/notifications';
 import { useAuth } from '@/context/AuthContext';
 import { IconBadge } from '@/components/IconBadge';
 import { colors, hexToRgba, radii } from '@/theme/colors';
@@ -271,9 +271,7 @@ export default function TodayScreen() {
       try {
         const res = await api.getTimeline(selectedDate, selectedDate, scope);
         setData(res);
-        if (selectedDate === todayStr) {
-          void syncLocalReminders(res.items, res.routines);
-        }
+        void syncNext7DaysReminders(todayStr);
       } catch {
         // mantém estado anterior em caso de erro de rede
       } finally {

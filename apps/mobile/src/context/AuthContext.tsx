@@ -4,12 +4,20 @@ import { api, setApiToken, type ApiUser } from '@/lib/api';
 
 const TOKEN_KEY = 'iris_auth_token';
 
+interface SignUpResult {
+  requiresVerification: boolean;
+  email?: string;
+  message?: string;
+}
+
 interface AuthContextValue {
   user: ApiUser | null;
   token: string | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (name: string, email: string, password: string) => Promise<void>;
+  signUp: (name: string, email: string, password: string) => Promise<SignUpResult>;
+  verifyEmailCode: (email: string, code: string) => Promise<void>;
+  resendVerificationCode: (email: string) => Promise<string>;
   signOut: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -60,12 +68,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(res.user);
   }, []);
 
-  const signUp = useCallback(async (name: string, email: string, password: string) => {
-    const res = await api.register(name, email, password);
+  const signUp = useCallback(
+    async (name: string, email: string, password: string): Promise<SignUpResult> => {
+      const res = await api.register(name, email, password);
+      if ('requiresVerification' in res) {
+        return {
+          requiresVerification: true,
+          email: res.email || email,
+          message: res.message,
+        };
+      }
+      setApiToken(res.token);
+      await SecureStore.setItemAsync(TOKEN_KEY, res.token);
+      setToken(res.token);
+      setUser(res.user);
+      return { requiresVerification: false };
+    },
+    [],
+  );
+
+  const verifyEmailCode = useCallback(async (email: string, code: string) => {
+    const res = await api.verifyEmail(email, code);
     setApiToken(res.token);
     await SecureStore.setItemAsync(TOKEN_KEY, res.token);
     setToken(res.token);
     setUser(res.user);
+  }, []);
+
+  const resendVerificationCode = useCallback(async (email: string): Promise<string> => {
+    const res = await api.resendVerification(email);
+    return res.message || 'Novo código enviado para o seu e-mail.';
   }, []);
 
   const signOut = useCallback(async () => {
@@ -77,7 +109,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, token, loading, signIn, signUp, signOut, refreshUser }}
+      value={{
+        user,
+        token,
+        loading,
+        signIn,
+        signUp,
+        verifyEmailCode,
+        resendVerificationCode,
+        signOut,
+        refreshUser,
+      }}
     >
       {children}
     </AuthContext.Provider>

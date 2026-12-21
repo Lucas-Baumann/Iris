@@ -175,21 +175,29 @@ export const api = {
       body: JSON.stringify({ email, password }),
     }),
 
-  register: async (name: string, email: string, password: string) => {
-    const res = await request<
-      { user: ApiUser; token: string } | { requiresVerification: true; message?: string }
+  register: (name: string, email: string, password: string) =>
+    request<
+      | { user: ApiUser; token: string }
+      | { requiresVerification: true; email: string; message?: string }
     >('/auth/register', {
       method: 'POST',
       body: JSON.stringify({ name, email, password }),
-    });
-    if ('requiresVerification' in res) {
-      throw new Error(
-        res.message ||
-          'Conta criada! Verifique o código de 6 dígitos enviado no seu e-mail pelo Héstia e depois faça login.',
-      );
-    }
-    return res;
-  },
+    }),
+
+  verifyEmail: (email: string, code: string) =>
+    request<{ user: ApiUser; token: string }>('/auth/verify-email', {
+      method: 'POST',
+      body: JSON.stringify({ email, code }),
+    }),
+
+  resendVerification: (email: string) =>
+    request<{ ok: boolean; cooldownSeconds?: number; message?: string }>(
+      '/auth/resend-verification',
+      {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      },
+    ),
 
   me: async () => {
     const raw = await request<ApiUser & { user?: ApiUser }>('/auth/me');
