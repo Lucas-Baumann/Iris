@@ -22,6 +22,8 @@ import {
   getTodayLocalDateInTimezone,
   type DayPeriod,
   type ItemScope,
+  type RecurrenceType,
+  type RoutineCompletionMode,
 } from '@iris/shared';
 import {
   AlertTriangle,
@@ -137,6 +139,7 @@ type PickerTarget =
   | 'blockDate'
   | 'blockStart'
   | 'blockEnd'
+  | 'blockUntil'
   | 'routineTime'
   | 'routineUntil';
 
@@ -232,10 +235,15 @@ export default function TodayScreen() {
   const [blockDate, setBlockDate] = useState(todayStr);
   const [startHHmm, setStartHHmm] = useState('09:00');
   const [endHHmm, setEndHHmm] = useState('10:00');
+  const [blockRecurrence, setBlockRecurrence] = useState<RecurrenceType>('NONE');
+  const [blockDaysOfWeek, setBlockDaysOfWeek] = useState<number[]>([1, 3, 5]);
+  const [blockUntil, setBlockUntil] = useState<string | null>(null);
 
   // Routine fields
   const [period, setPeriod] = useState<DayPeriod>('MORNING');
   const [routineTime, setRoutineTime] = useState<string | null>(null);
+  const [routineCompletionMode, setRoutineCompletionMode] =
+    useState<RoutineCompletionMode>('PER_USER');
   const [routineRecurrence, setRoutineRecurrence] = useState<'DAILY' | 'WEEKDAYS' | 'WEEKLY'>(
     'DAILY',
   );
@@ -366,8 +374,12 @@ export default function TodayScreen() {
     setBlockDate(selectedDate);
     setStartHHmm('09:00');
     setEndHHmm('10:00');
+    setBlockRecurrence('NONE');
+    setBlockDaysOfWeek([1, 3, 5]);
+    setBlockUntil(null);
     setPeriod('MORNING');
     setRoutineTime(null);
+    setRoutineCompletionMode('PER_USER');
     setRoutineRecurrence('DAILY');
     setRoutineDaysOfWeek([1, 3, 5]);
     setRoutineUntil(null);
@@ -386,6 +398,13 @@ export default function TodayScreen() {
     setBlockDate(item.occurrenceDate);
     setStartHHmm(formatTime(item.startAt));
     setEndHHmm(formatTime(item.endAt));
+    setBlockRecurrence(item.recurrenceType ?? 'NONE');
+    setBlockDaysOfWeek(
+      item.recurrenceDaysOfWeek && item.recurrenceDaysOfWeek.length > 0
+        ? item.recurrenceDaysOfWeek
+        : [1, 3, 5],
+    );
+    setBlockUntil(item.recurrenceUntil ? item.recurrenceUntil.slice(0, 10) : null);
     setReminderMinutesBefore(item.reminderMinutesBefore ?? null);
     setFormError(null);
     setModalOpen(true);
@@ -399,6 +418,7 @@ export default function TodayScreen() {
     setTitle(routine.title);
     setPeriod(routine.period);
     setRoutineTime(routine.scheduledTime);
+    setRoutineCompletionMode(routine.completionMode ?? 'PER_USER');
     setRoutineRecurrence(
       routine.recurrenceType === 'WEEKDAYS' || routine.recurrenceType === 'WEEKLY'
         ? routine.recurrenceType
@@ -439,6 +459,12 @@ export default function TodayScreen() {
     );
   }
 
+  function toggleBlockWeekday(day: number) {
+    setBlockDaysOfWeek((prev) =>
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day].sort((a, b) => a - b),
+    );
+  }
+
   function handlePickerChange(event: DateTimePickerEvent, chosenDate?: Date) {
     const target = activePicker;
     if (Platform.OS === 'android') {
@@ -456,6 +482,8 @@ export default function TodayScreen() {
       }
     } else if (target === 'blockEnd') {
       setEndHHmm(`${pad2(chosenDate.getHours())}:${pad2(chosenDate.getMinutes())}`);
+    } else if (target === 'blockUntil') {
+      setBlockUntil(dateToLocalYYYYMMDD(chosenDate));
     } else if (target === 'routineTime') {
       setRoutineTime(`${pad2(chosenDate.getHours())}:${pad2(chosenDate.getMinutes())}`);
     } else if (target === 'routineUntil') {
@@ -467,6 +495,9 @@ export default function TodayScreen() {
     if (activePicker === 'blockDate') return localYYYYMMDDToDate(blockDate);
     if (activePicker === 'blockStart') return hhmmToDate(startHHmm);
     if (activePicker === 'blockEnd') return hhmmToDate(endHHmm);
+    if (activePicker === 'blockUntil') {
+      return localYYYYMMDDToDate(blockUntil || addDaysLocalDate(blockDate, 30));
+    }
     if (activePicker === 'routineTime') return hhmmToDate(routineTime || '07:30');
     if (activePicker === 'routineUntil') {
       return localYYYYMMDDToDate(routineUntil || addDaysLocalDate(todayStr, 30));
@@ -504,6 +535,10 @@ export default function TodayScreen() {
       setFormError('Informe um título.');
       return;
     }
+    if (createType === 'BLOCK' && blockRecurrence === 'WEEKLY' && blockDaysOfWeek.length === 0) {
+      setFormError('Selecione pelo menos 1 dia da semana.');
+      return;
+    }
     if (
       createType === 'ROUTINE' &&
       routineRecurrence === 'WEEKLY' &&
@@ -518,6 +553,10 @@ export default function TodayScreen() {
       if (createType === 'BLOCK') {
         const startAt = new Date(`${blockDate}T${startHHmm}:00`).toISOString();
         const endAt = new Date(`${blockDate}T${endHHmm}:00`).toISOString();
+        const blockUntilIso =
+          blockRecurrence !== 'NONE' && blockUntil
+            ? new Date(`${blockUntil}T23:59:59`).toISOString()
+            : null;
 
         if (editingId) {
           await api.updateCalendarItem(editingId, {
@@ -525,6 +564,9 @@ export default function TodayScreen() {
             title: title.trim(),
             startAt,
             endAt,
+            recurrenceType: blockRecurrence,
+            recurrenceDaysOfWeek: blockRecurrence === 'WEEKLY' ? blockDaysOfWeek : [],
+            recurrenceUntil: blockUntilIso,
             reminderMinutesBefore,
           });
         } else {
@@ -535,6 +577,9 @@ export default function TodayScreen() {
             title: title.trim(),
             startAt,
             endAt,
+            recurrenceType: blockRecurrence,
+            recurrenceDaysOfWeek: blockRecurrence === 'WEEKLY' ? blockDaysOfWeek : [],
+            recurrenceUntil: blockUntilIso,
             reminderMinutesBefore,
           });
         }
@@ -550,6 +595,7 @@ export default function TodayScreen() {
             period,
             scheduledTime: routineTime,
             durationMinutes: routineTime ? 30 : null,
+            completionMode: createScope === 'SHARED' ? routineCompletionMode : 'PER_USER',
             recurrenceType: routineRecurrence,
             recurrenceDaysOfWeek: routineRecurrence === 'WEEKLY' ? routineDaysOfWeek : [],
             recurrenceUntil: untilIso,
@@ -563,6 +609,7 @@ export default function TodayScreen() {
             period,
             scheduledTime: routineTime,
             durationMinutes: routineTime ? 30 : null,
+            completionMode: createScope === 'SHARED' ? routineCompletionMode : 'PER_USER',
             recurrenceType: routineRecurrence,
             recurrenceDaysOfWeek: routineRecurrence === 'WEEKLY' ? routineDaysOfWeek : [],
             recurrenceUntil: untilIso,
@@ -1304,6 +1351,88 @@ export default function TodayScreen() {
                       </Pressable>
                     </View>
                   </View>
+
+                  <Text style={styles.inputLabel}>Repetição</Text>
+                  <View style={styles.chipRow}>
+                    {(
+                      [
+                        { key: 'NONE', label: 'Único' },
+                        { key: 'DAILY', label: 'Todos os dias' },
+                        { key: 'WEEKDAYS', label: 'Dias úteis' },
+                        { key: 'WEEKLY', label: 'Dias da semana' },
+                        { key: 'MONTHLY', label: 'Mensal' },
+                      ] as const
+                    ).map((opt) => (
+                      <Pressable
+                        key={opt.key}
+                        style={[styles.chip, blockRecurrence === opt.key && styles.chipActive]}
+                        onPress={() => setBlockRecurrence(opt.key)}
+                      >
+                        <Text
+                          style={[
+                            styles.chipText,
+                            blockRecurrence === opt.key && styles.chipTextActive,
+                          ]}
+                        >
+                          {opt.label}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+
+                  {blockRecurrence === 'WEEKLY' && (
+                    <View style={styles.weekdayRow}>
+                      {WEEKDAY_CHIPS.map((w) => {
+                        const selected = blockDaysOfWeek.includes(w.day);
+                        return (
+                          <Pressable
+                            key={w.day}
+                            style={[styles.weekdayBtn, selected && styles.weekdayBtnActive]}
+                            onPress={() => toggleBlockWeekday(w.day)}
+                          >
+                            <Text
+                              style={[
+                                styles.weekdayText,
+                                selected && styles.weekdayTextActive,
+                              ]}
+                            >
+                              {w.label}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  )}
+
+                  {blockRecurrence !== 'NONE' && (
+                    <>
+                      <Text style={styles.inputLabel}>Repetir até (opcional)</Text>
+                      <View style={styles.pickerRow}>
+                        <Pressable
+                          style={[styles.pickerField, { flex: 1 }]}
+                          onPress={() => setActivePicker('blockUntil')}
+                        >
+                          <Calendar size={17} color={colors.primary} strokeWidth={2} />
+                          <Text
+                            style={[
+                              styles.pickerText,
+                              !blockUntil && { color: colors.textSecondary },
+                            ]}
+                          >
+                            {blockUntil ? `Até ${formatDateBr(blockUntil)}` : 'Sem data final'}
+                          </Text>
+                        </Pressable>
+                        {blockUntil && (
+                          <Pressable
+                            style={styles.clearBtn}
+                            onPress={() => setBlockUntil(null)}
+                          >
+                            <X size={16} color={colors.textSecondary} strokeWidth={2} />
+                          </Pressable>
+                        )}
+                      </View>
+                    </>
+                  )}
                 </>
               ) : (
                 <>
@@ -1495,6 +1624,46 @@ export default function TodayScreen() {
                 </>
               )}
 
+              {createType === 'ROUTINE' && createScope === 'SHARED' && (
+                <>
+                  <Text style={styles.inputLabel}>Conclusão da rotina compartilhada</Text>
+                  <View style={styles.segmentRow}>
+                    <Pressable
+                      style={[
+                        styles.segmentBtn,
+                        routineCompletionMode === 'PER_USER' && styles.segmentActive,
+                      ]}
+                      onPress={() => setRoutineCompletionMode('PER_USER')}
+                    >
+                      <Text
+                        style={[
+                          styles.segmentText,
+                          routineCompletionMode === 'PER_USER' && styles.segmentTextActive,
+                        ]}
+                      >
+                        Cada um marca o seu
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      style={[
+                        styles.segmentBtn,
+                        routineCompletionMode === 'SHARED_ONCE' && styles.segmentActive,
+                      ]}
+                      onPress={() => setRoutineCompletionMode('SHARED_ONCE')}
+                    >
+                      <Text
+                        style={[
+                          styles.segmentText,
+                          routineCompletionMode === 'SHARED_ONCE' && styles.segmentTextActive,
+                        ]}
+                      >
+                        Basta 1 fazer (Casa)
+                      </Text>
+                    </Pressable>
+                  </View>
+                </>
+              )}
+
               {formError && (
                 <View style={styles.errorBanner}>
                   <AlertTriangle size={16} color={colors.danger} strokeWidth={2} />
@@ -1534,7 +1703,11 @@ export default function TodayScreen() {
           <DateTimePicker
             value={getPickerValue()}
             mode={
-              activePicker === 'blockDate' || activePicker === 'routineUntil' ? 'date' : 'time'
+              activePicker === 'blockDate' ||
+              activePicker === 'blockUntil' ||
+              activePicker === 'routineUntil'
+                ? 'date'
+                : 'time'
             }
             is24Hour
             display="default"

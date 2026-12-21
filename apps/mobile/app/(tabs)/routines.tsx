@@ -14,9 +14,25 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { DayPeriod } from '@iris/shared';
-import { Check, FastForward, Flame, Pencil, Trash2, Trophy, X } from 'lucide-react-native';
-import { api, type RoutineStat } from '@/lib/api';
+import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import {
+  addDaysLocalDate,
+  type DayPeriod,
+  type RoutineCompletionMode,
+} from '@iris/shared';
+import {
+  Bell,
+  Calendar,
+  Check,
+  Clock,
+  FastForward,
+  Flame,
+  Pencil,
+  Trash2,
+  Trophy,
+  X,
+} from 'lucide-react-native';
+import { api, type ApiCategory, type RoutineStat } from '@/lib/api';
 import { IconBadge } from '@/components/IconBadge';
 import { colors, hexToRgba, radii } from '@/theme/colors';
 
@@ -28,25 +44,83 @@ const PERIOD_LABELS: Record<DayPeriod, string> = {
 };
 const PERIOD_ORDER: DayPeriod[] = ['MORNING', 'AFTERNOON', 'EVENING', 'ANYTIME'];
 
+const WEEKDAY_CHIPS = [
+  { day: 0, label: 'D' },
+  { day: 1, label: 'S' },
+  { day: 2, label: 'T' },
+  { day: 3, label: 'Q' },
+  { day: 4, label: 'Q' },
+  { day: 5, label: 'S' },
+  { day: 6, label: 'S' },
+];
+
+const REMINDER_OPTIONS: Array<{ value: number | null; label: string }> = [
+  { value: null, label: 'Sem alerta' },
+  { value: 0, label: 'Na hora' },
+  { value: 5, label: '5 min' },
+  { value: 15, label: '15 min' },
+  { value: 30, label: '30 min' },
+  { value: 60, label: '1 hora' },
+];
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+function formatDateBr(localDate: string): string {
+  const [y, m, d] = localDate.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function hhmmToDate(hhmm: string): Date {
+  const [h, m] = hhmm.split(':').map(Number);
+  const d = new Date();
+  d.setHours(h ?? 7, m ?? 30, 0, 0);
+  return d;
+}
+
+function localYYYYMMDDToDate(s: string): Date {
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(y ?? 2026, (m ?? 1) - 1, d ?? 1, 12, 0, 0);
+}
+
+function dateToLocalYYYYMMDD(d: Date): string {
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
 export default function RoutinesScreen() {
   const [stats, setStats] = useState<RoutineStat[]>([]);
+  const [categories, setCategories] = useState<ApiCategory[]>([]);
   const [todayLocalDate, setTodayLocalDate] = useState('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Edit routine modal
+  // Full Edit Routine Modal state
   const [editing, setEditing] = useState<RoutineStat | null>(null);
   const [editTitle, setEditTitle] = useState('');
+  const [editCategoryId, setEditCategoryId] = useState<string | null>(null);
   const [editPeriod, setEditPeriod] = useState<DayPeriod>('ANYTIME');
+  const [editRecurrence, setEditRecurrence] = useState<'DAILY' | 'WEEKDAYS' | 'WEEKLY'>('DAILY');
+  const [editDaysOfWeek, setEditDaysOfWeek] = useState<number[]>([1, 3, 5]);
+  const [editTime, setEditTime] = useState<string | null>(null);
+  const [editUntil, setEditUntil] = useState<string | null>(null);
+  const [editCompletionMode, setEditCompletionMode] = useState<RoutineCompletionMode>('PER_USER');
+  const [editReminder, setEditReminder] = useState<number | null>(null);
+  const [activePicker, setActivePicker] = useState<null | 'time' | 'until'>(null);
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const loadStats = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
     else setLoading(true);
     try {
-      const res = await api.getRoutineStats(30);
-      setStats(res.stats);
-      setTodayLocalDate(res.todayLocalDate);
+      const [statsRes, catsRes] = await Promise.all([
+        api.getRoutineStats(30),
+        api.listCategories(),
+      ]);
+      setStats(statsRes.stats);
+      setTodayLocalDate(statsRes.todayLocalDate);
+      setCategories(catsRes.categories);
     } catch {
       // mantém estado anterior
     } finally {
@@ -69,19 +143,72 @@ export default function RoutinesScreen() {
   function openEdit(item: RoutineStat) {
     setEditing(item);
     setEditTitle(item.title);
+    setEditCategoryId(item.category?.id ?? null);
     setEditPeriod(item.period);
+    setEditRecurrence(
+      item.recurrenceType === 'WEEKDAYS' || item.recurrenceType === 'WEEKLY'
+        ? item.recurrenceType
+        : 'DAILY',
+    );
+    setEditDaysOfWeek(
+      item.recurrenceDaysOfWeek && item.recurrenceDaysOfWeek.length > 0
+        ? item.recurrenceDaysOfWeek
+        : [1, 3, 5],
+    );
+    setEditTime(item.scheduledTime ?? null);
+    setEditUntil(item.recurrenceUntil ? item.recurrenceUntil.slice(0, 10) : null);
+    setEditCompletionMode(item.completionMode ?? 'PER_USER');
+    setEditReminder(item.reminderMinutesBefore ?? null);
+    setFormError(null);
+  }
+
+  function toggleWeekday(day: number) {
+    setEditDaysOfWeek((prev) =>
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day].sort((a, b) => a - b),
+    );
+  }
+
+  function handlePickerChange(event: DateTimePickerEvent, chosen?: Date) {
+    const target = activePicker;
+    if (Platform.OS === 'android') setActivePicker(null);
+    if (event.type === 'dismissed' || !chosen || !target) return;
+    if (target === 'time') {
+      setEditTime(`${pad2(chosen.getHours())}:${pad2(chosen.getMinutes())}`);
+    } else if (target === 'until') {
+      setEditUntil(dateToLocalYYYYMMDD(chosen));
+    }
   }
 
   async function handleSaveEdit() {
-    if (!editing || !editTitle.trim()) return;
+    if (!editing) return;
+    setFormError(null);
+    if (!editTitle.trim()) {
+      setFormError('Informe um título.');
+      return;
+    }
+    if (editRecurrence === 'WEEKLY' && editDaysOfWeek.length === 0) {
+      setFormError('Selecione pelo menos 1 dia da semana.');
+      return;
+    }
+
     setSaving(true);
     try {
       await api.updateRoutine(editing.routineId, {
         title: editTitle.trim(),
+        categoryId: editCategoryId,
         period: editPeriod,
+        scheduledTime: editTime,
+        durationMinutes: editTime ? 30 : null,
+        completionMode: editing.scope === 'SHARED' ? editCompletionMode : 'PER_USER',
+        recurrenceType: editRecurrence,
+        recurrenceDaysOfWeek: editRecurrence === 'WEEKLY' ? editDaysOfWeek : [],
+        recurrenceUntil: editUntil ? new Date(`${editUntil}T23:59:59`).toISOString() : null,
+        reminderMinutesBefore: editTime ? editReminder : null,
       });
       setEditing(null);
       await loadStats(true);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Erro ao salvar');
     } finally {
       setSaving(false);
     }
@@ -112,7 +239,7 @@ export default function RoutinesScreen() {
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
         <Text style={styles.title}>Rotinas & Constância</Text>
-        <Text style={styles.subtitle}>Últimos 30 dias · Toque no lápis para editar ou excluir</Text>
+        <Text style={styles.subtitle}>Últimos 30 dias · Toque no lápis para editar tudo</Text>
       </View>
 
       {loading ? (
@@ -156,9 +283,14 @@ export default function RoutinesScreen() {
                     <View style={{ flex: 1 }}>
                       <Text style={styles.cardTitle}>{item.title}</Text>
                       <Text style={styles.cardMeta}>
-                        {PERIOD_LABELS[item.period]} ·{' '}
-                        {item.scope === 'SHARED' ? 'Casa' : 'Pessoal'} · Adesão{' '}
-                        {item.adherenceRate}%
+                        {PERIOD_LABELS[item.period]}
+                        {item.scheduledTime ? ` · ${item.scheduledTime}` : ''} ·{' '}
+                        {item.scope === 'SHARED'
+                          ? item.completionMode === 'SHARED_ONCE'
+                            ? 'Casa (1 faz)'
+                            : 'Casa (cada um)'
+                          : 'Pessoal'}{' '}
+                        · Adesão {item.adherenceRate}%
                       </Text>
                     </View>
                     <Pressable style={styles.editBtn} onPress={() => openEdit(item)} hitSlop={8}>
@@ -211,7 +343,7 @@ export default function RoutinesScreen() {
         </ScrollView>
       )}
 
-      {/* Edit Routine Modal */}
+      {/* Full Edit Routine Modal */}
       <Modal visible={Boolean(editing)} transparent animationType="slide">
         <KeyboardAvoidingView
           style={styles.modalBackdrop}
@@ -225,52 +357,271 @@ export default function RoutinesScreen() {
               </Pressable>
             </View>
 
-            <Text style={styles.inputLabel}>Título</Text>
-            <TextInput
-              style={styles.input}
-              value={editTitle}
-              onChangeText={setEditTitle}
-              placeholder="Nome da rotina"
-              placeholderTextColor={colors.textSecondary}
-            />
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+              <Text style={styles.inputLabel}>Título</Text>
+              <TextInput
+                style={styles.input}
+                value={editTitle}
+                onChangeText={setEditTitle}
+                placeholder="Nome da rotina"
+                placeholderTextColor={colors.textSecondary}
+              />
 
-            <Text style={styles.inputLabel}>Período do dia</Text>
-            <View style={styles.chipRow}>
-              {PERIOD_ORDER.map((p) => (
+              <Text style={styles.inputLabel}>Categoria</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.catScroll}
+              >
                 <Pressable
-                  key={p}
-                  style={[styles.chip, editPeriod === p && styles.chipActive]}
-                  onPress={() => setEditPeriod(p)}
+                  style={[styles.catChip, editCategoryId === null && styles.catChipActive]}
+                  onPress={() => setEditCategoryId(null)}
                 >
-                  <Text style={[styles.chipText, editPeriod === p && styles.chipTextActive]}>
-                    {PERIOD_LABELS[p]}
+                  <Text
+                    style={[
+                      styles.catChipText,
+                      editCategoryId === null && styles.catChipTextActive,
+                    ]}
+                  >
+                    Nenhuma
                   </Text>
                 </Pressable>
-              ))}
-            </View>
+                {categories.map((cat) => {
+                  const selected = editCategoryId === cat.id;
+                  return (
+                    <Pressable
+                      key={cat.id}
+                      style={[
+                        styles.catChip,
+                        selected && {
+                          backgroundColor: hexToRgba(cat.color, 0.2),
+                          borderColor: cat.color,
+                        },
+                      ]}
+                      onPress={() => setEditCategoryId(cat.id)}
+                    >
+                      <View style={[styles.catDot, { backgroundColor: cat.color }]} />
+                      <Text
+                        style={[
+                          styles.catChipText,
+                          selected && { color: colors.textPrimary, fontWeight: '700' },
+                        ]}
+                      >
+                        {cat.name}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
 
-            <View style={styles.modalFooterRow}>
-              <Pressable
-                style={styles.deleteBtn}
-                onPress={handleDeleteEdit}
-                disabled={saving}
-              >
-                <Trash2 size={18} color={colors.danger} strokeWidth={2} />
-              </Pressable>
-              <Pressable
-                style={[styles.saveBtn, { flex: 1 }, saving && { opacity: 0.6 }]}
-                onPress={handleSaveEdit}
-                disabled={saving}
-              >
-                {saving ? (
-                  <ActivityIndicator color="#FFFFFF" />
-                ) : (
-                  <Text style={styles.saveBtnText}>Salvar alterações</Text>
+              <Text style={styles.inputLabel}>Frequência</Text>
+              <View style={styles.chipRow}>
+                {(
+                  [
+                    { key: 'DAILY', label: 'Todos os dias' },
+                    { key: 'WEEKDAYS', label: 'Dias úteis' },
+                    { key: 'WEEKLY', label: 'Dias da semana' },
+                  ] as const
+                ).map((opt) => (
+                  <Pressable
+                    key={opt.key}
+                    style={[styles.chip, editRecurrence === opt.key && styles.chipActive]}
+                    onPress={() => setEditRecurrence(opt.key)}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        editRecurrence === opt.key && styles.chipTextActive,
+                      ]}
+                    >
+                      {opt.label}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+
+              {editRecurrence === 'WEEKLY' && (
+                <View style={styles.weekdayRow}>
+                  {WEEKDAY_CHIPS.map((w) => {
+                    const selected = editDaysOfWeek.includes(w.day);
+                    return (
+                      <Pressable
+                        key={w.day}
+                        style={[styles.weekdayBtn, selected && styles.weekdayBtnActive]}
+                        onPress={() => toggleWeekday(w.day)}
+                      >
+                        <Text
+                          style={[styles.weekdayText, selected && styles.weekdayTextActive]}
+                        >
+                          {w.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              )}
+
+              <Text style={styles.inputLabel}>Período do dia</Text>
+              <View style={styles.chipRow}>
+                {PERIOD_ORDER.map((p) => (
+                  <Pressable
+                    key={p}
+                    style={[styles.chip, editPeriod === p && styles.chipActive]}
+                    onPress={() => setEditPeriod(p)}
+                  >
+                    <Text style={[styles.chipText, editPeriod === p && styles.chipTextActive]}>
+                      {PERIOD_LABELS[p]}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+
+              <Text style={styles.inputLabel}>Horário na grade (opcional)</Text>
+              <View style={styles.pickerRow}>
+                <Pressable
+                  style={[styles.pickerField, { flex: 1 }]}
+                  onPress={() => setActivePicker('time')}
+                >
+                  <Clock size={17} color={colors.primary} strokeWidth={2} />
+                  <Text
+                    style={[styles.pickerText, !editTime && { color: colors.textSecondary }]}
+                  >
+                    {editTime ? editTime : 'Selecionar horário no relógio'}
+                  </Text>
+                </Pressable>
+                {editTime && (
+                  <Pressable style={styles.clearBtn} onPress={() => setEditTime(null)}>
+                    <X size={16} color={colors.textSecondary} strokeWidth={2} />
+                  </Pressable>
                 )}
-              </Pressable>
-            </View>
+              </View>
+
+              <Text style={styles.inputLabel}>Fim da rotina (opcional)</Text>
+              <View style={styles.pickerRow}>
+                <Pressable
+                  style={[styles.pickerField, { flex: 1 }]}
+                  onPress={() => setActivePicker('until')}
+                >
+                  <Calendar size={17} color={colors.primary} strokeWidth={2} />
+                  <Text
+                    style={[styles.pickerText, !editUntil && { color: colors.textSecondary }]}
+                  >
+                    {editUntil ? `Até ${formatDateBr(editUntil)}` : 'Sem data final'}
+                  </Text>
+                </Pressable>
+                {editUntil && (
+                  <Pressable style={styles.clearBtn} onPress={() => setEditUntil(null)}>
+                    <X size={16} color={colors.textSecondary} strokeWidth={2} />
+                  </Pressable>
+                )}
+              </View>
+
+              {editTime && (
+                <>
+                  <View style={styles.reminderTitleRow}>
+                    <Bell size={13} color={colors.textSecondary} strokeWidth={2} />
+                    <Text style={styles.inputLabelInline}>Notificação / Lembrete</Text>
+                  </View>
+                  <View style={styles.chipRow}>
+                    {REMINDER_OPTIONS.map((opt) => {
+                      const selected = editReminder === opt.value;
+                      return (
+                        <Pressable
+                          key={String(opt.value)}
+                          style={[styles.chip, selected && styles.chipActive]}
+                          onPress={() => setEditReminder(opt.value)}
+                        >
+                          <Text style={[styles.chipText, selected && styles.chipTextActive]}>
+                            {opt.label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </>
+              )}
+
+              {editing?.scope === 'SHARED' && (
+                <>
+                  <Text style={styles.inputLabel}>Conclusão da rotina compartilhada</Text>
+                  <View style={styles.segmentRow}>
+                    <Pressable
+                      style={[
+                        styles.segmentBtn,
+                        editCompletionMode === 'PER_USER' && styles.segmentActive,
+                      ]}
+                      onPress={() => setEditCompletionMode('PER_USER')}
+                    >
+                      <Text
+                        style={[
+                          styles.segmentText,
+                          editCompletionMode === 'PER_USER' && styles.segmentTextActive,
+                        ]}
+                      >
+                        Cada um marca o seu
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      style={[
+                        styles.segmentBtn,
+                        editCompletionMode === 'SHARED_ONCE' && styles.segmentActive,
+                      ]}
+                      onPress={() => setEditCompletionMode('SHARED_ONCE')}
+                    >
+                      <Text
+                        style={[
+                          styles.segmentText,
+                          editCompletionMode === 'SHARED_ONCE' && styles.segmentTextActive,
+                        ]}
+                      >
+                        Basta 1 fazer (Casa)
+                      </Text>
+                    </Pressable>
+                  </View>
+                </>
+              )}
+
+              {formError && <Text style={styles.errorText}>{formError}</Text>}
+
+              <View style={styles.modalFooterRow}>
+                <Pressable
+                  style={styles.deleteBtn}
+                  onPress={handleDeleteEdit}
+                  disabled={saving}
+                >
+                  <Trash2 size={18} color={colors.danger} strokeWidth={2} />
+                </Pressable>
+                <Pressable
+                  style={[styles.saveBtn, { flex: 1 }, saving && { opacity: 0.6 }]}
+                  onPress={handleSaveEdit}
+                  disabled={saving}
+                >
+                  {saving ? (
+                    <ActivityIndicator color="#FFFFFF" />
+                  ) : (
+                    <Text style={styles.saveBtnText}>Salvar alterações</Text>
+                  )}
+                </Pressable>
+              </View>
+            </ScrollView>
           </View>
         </KeyboardAvoidingView>
+
+        {activePicker && (
+          <DateTimePicker
+            value={
+              activePicker === 'time'
+                ? hhmmToDate(editTime || '07:30')
+                : localYYYYMMDDToDate(
+                    editUntil || addDaysLocalDate(todayLocalDate || '2026-12-21', 30),
+                  )
+            }
+            mode={activePicker === 'time' ? 'time' : 'date'}
+            is24Hour
+            display="default"
+            onChange={handlePickerChange}
+          />
+        )}
       </Modal>
     </SafeAreaView>
   );
@@ -307,9 +658,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
     fontVariant: ['tabular-nums'],
   },
-  editBtn: {
-    padding: 6,
-  },
+  editBtn: { padding: 6 },
   streakPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -369,13 +718,14 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalSheet: {
+    maxHeight: '88%',
     backgroundColor: colors.surface,
     borderTopLeftRadius: radii.xl,
     borderTopRightRadius: radii.xl,
     borderTopWidth: 1,
     borderColor: colors.border,
     padding: 20,
-    paddingBottom: 30,
+    paddingBottom: 28,
   },
   modalHeader: {
     flexDirection: 'row',
@@ -391,6 +741,14 @@ const styles = StyleSheet.create({
     marginBottom: 6,
     marginTop: 4,
   },
+  reminderTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 6,
+    marginTop: 4,
+  },
+  inputLabelInline: { fontSize: 12, fontWeight: '600', color: colors.textSecondary },
   input: {
     backgroundColor: colors.elevated,
     borderWidth: 1,
@@ -402,7 +760,26 @@ const styles = StyleSheet.create({
     fontSize: 15,
     marginBottom: 12,
   },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
+  catScroll: { gap: 8, paddingBottom: 12 },
+  catChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: radii.full,
+    backgroundColor: colors.elevated,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  catChipActive: {
+    backgroundColor: hexToRgba(colors.primary, 0.16),
+    borderColor: colors.primary,
+  },
+  catDot: { width: 8, height: 8, borderRadius: 4 },
+  catChipText: { fontSize: 12, color: colors.textSecondary, fontWeight: '600' },
+  catChipTextActive: { color: colors.primary },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
   chip: {
     paddingHorizontal: 12,
     paddingVertical: 7,
@@ -417,11 +794,76 @@ const styles = StyleSheet.create({
   },
   chipText: { fontSize: 12, color: colors.textSecondary, fontWeight: '600' },
   chipTextActive: { color: colors.primary },
-  modalFooterRow: {
+  weekdayRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+    gap: 6,
+  },
+  weekdayBtn: {
+    flex: 1,
+    height: 38,
+    borderRadius: radii.md,
+    backgroundColor: colors.elevated,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  weekdayBtnActive: {
+    backgroundColor: hexToRgba(colors.primary, 0.2),
+    borderColor: colors.primary,
+  },
+  weekdayText: { fontSize: 13, fontWeight: '700', color: colors.textSecondary },
+  weekdayTextActive: { color: colors.primary },
+  pickerRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
+  pickerField: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    backgroundColor: colors.elevated,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginBottom: 12,
   },
+  pickerText: {
+    color: colors.textPrimary,
+    fontSize: 15,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
+  clearBtn: {
+    width: 42,
+    height: 44,
+    marginBottom: 12,
+    borderRadius: radii.md,
+    backgroundColor: colors.elevated,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  segmentRow: {
+    flexDirection: 'row',
+    backgroundColor: colors.elevated,
+    borderRadius: radii.md,
+    padding: 4,
+    marginBottom: 14,
+  },
+  segmentBtn: {
+    flex: 1,
+    paddingVertical: 9,
+    borderRadius: radii.sm,
+    alignItems: 'center',
+  },
+  segmentActive: { backgroundColor: hexToRgba(colors.primary, 0.18) },
+  segmentText: { fontSize: 12, fontWeight: '600', color: colors.textSecondary },
+  segmentTextActive: { color: colors.primary },
+  errorText: { color: colors.danger, fontSize: 13, marginBottom: 10 },
+  modalFooterRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6 },
   deleteBtn: {
     width: 48,
     height: 48,

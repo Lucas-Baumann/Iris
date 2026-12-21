@@ -66,6 +66,8 @@ export interface TimelineItem {
   startAt: string;
   endAt: string;
   recurrenceType: RecurrenceType;
+  recurrenceDaysOfWeek?: number[];
+  recurrenceUntil?: string | null;
   reminderMinutesBefore: number | null;
   source: string;
   category: ApiCategory | null;
@@ -115,6 +117,13 @@ export interface RoutineStat {
   title: string;
   scope: ItemScope;
   period: DayPeriod;
+  scheduledTime?: string | null;
+  durationMinutes?: number | null;
+  completionMode?: RoutineCompletionMode;
+  recurrenceType?: Exclude<RecurrenceType, 'NONE'>;
+  recurrenceDaysOfWeek?: number[];
+  recurrenceUntil?: string | null;
+  reminderMinutesBefore?: number | null;
   category: ApiCategory | null;
   todayStatus: CheckinStatus | null;
   currentStreak: number;
@@ -246,6 +255,7 @@ export const api = {
     localDate?: string | null;
     recurrenceType?: RecurrenceType;
     recurrenceDaysOfWeek?: number[];
+    recurrenceUntil?: string | null;
     reminderMinutesBefore?: number | null;
   }) =>
     request<{ item: unknown }>('/iris/calendar-items', {
@@ -260,6 +270,9 @@ export const api = {
       title?: string;
       startAt?: string;
       endAt?: string;
+      recurrenceType?: RecurrenceType;
+      recurrenceDaysOfWeek?: number[];
+      recurrenceUntil?: string | null;
       reminderMinutesBefore?: number | null;
     },
   ) =>
@@ -313,6 +326,7 @@ export const api = {
       period?: DayPeriod;
       scheduledTime?: string | null;
       durationMinutes?: number | null;
+      completionMode?: RoutineCompletionMode;
       recurrenceType?: Exclude<RecurrenceType, 'NONE'>;
       recurrenceDaysOfWeek?: number[];
       recurrenceUntil?: string | null;
